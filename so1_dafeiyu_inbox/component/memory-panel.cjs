@@ -24,7 +24,7 @@ module.exports=function memoryPanel({life,senderPet,warehouse}){
       return;
     }
     const win=new BrowserWindow({
-      title:'大肥鱼的记忆舱',width:1060,height:730,minWidth:690,minHeight:510,show:false,
+      title:'趣味交互 · 交互记忆',width:1060,height:730,minWidth:690,minHeight:510,show:false,
       autoHideMenuBar:true,backgroundColor:'#101318',
       webPreferences:{preload:path.join(__dirname,'memory-preload.js'),sandbox:true,contextIsolation:true,nodeIntegration:false}
     });

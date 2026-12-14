@@ -1,6 +1,8 @@
 // Installed inside the upstream sandboxed preload. File paths come only from trusted OS drops.
 {
   const {ipcRenderer: courier, webUtils} = require('electron');
+  let features={drop:false,doubleClick:false};
+  courier.on('inbox:features',(_,next)=>{features=next;});
   window.addEventListener('message',event=>{
     if(event.source===window && event.data?.type==='fish-chat-mischief' && typeof event.data.text==='string')
       courier.send('inbox:chat-mischief',event.data.text);
@@ -78,14 +80,14 @@
   });
   window.addEventListener('dragleave',e=>{if(!e.relatedTarget || !e.relatedTarget.closest?.('.pet-hit'))leave();},true);
   window.addEventListener('dragover',e=>{
-    if(!isFileDrag(e)) return;
+    if(!features.drop || !isFileDrag(e)) return;
     e.preventDefault();
     e.dataTransfer.dropEffect='copy';
     if(e.altKey){leave();badge('松手选择搬运方式');}
     else if(!hovering){hovering=true;pose('ready');badge('松手收进大肥鱼仓库');}
   },true);
   window.addEventListener('drop',e=>{
-    if(!isFileDrag(e)) return;
+    if(!features.drop || !isFileDrag(e)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     const files=Array.from(e.dataTransfer.files, f=>webUtils.getPathForFile(f)).filter(Boolean);
@@ -99,7 +101,7 @@
     courier.send('inbox:auto',files);
   },true);
   window.addEventListener('dblclick',e=>{
-    if(e.isTrusted && e.target.closest?.('.pet-hit')) courier.send('inbox:library');
+    if(features.doubleClick && e.isTrusted && e.target.closest?.('.pet-hit')) courier.send('inbox:library');
   },true);
   courier.on('inbox:parcel',(_,state)=>{
     badge(state.message);

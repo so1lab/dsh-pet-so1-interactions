@@ -2,7 +2,7 @@ const {BrowserWindow,ipcMain}=require('electron');
 const path=require('node:path');
 const presentWindow=require('./present-window.cjs');
 
-module.exports=function lifeSettings({life,senderPet,pets,host}){
+module.exports=function lifeSettings({life,senderPet,pets,host,interactions}){
   const panels=new Map();
   ipcMain.on('inbox:life-settings-open',event=>{
     const pet=senderPet(event);
@@ -11,7 +11,7 @@ module.exports=function lifeSettings({life,senderPet,pets,host}){
     const older=panels.get(id);
     if(older && !older.isDestroyed()){presentWindow(older);return;}
     const win=new BrowserWindow({
-      title:'大肥鱼 · 生活设置',width:620,height:675,minWidth:420,minHeight:440,
+      title:'趣味交互 · 交互设置',width:620,height:675,minWidth:420,minHeight:440,
       show:false,autoHideMenuBar:true,backgroundColor:'#f5f7fb',
       webPreferences:{preload:path.join(__dirname,'life-settings-preload.js'),sandbox:true,contextIsolation:true,nodeIntegration:false}
     });
@@ -21,7 +21,7 @@ module.exports=function lifeSettings({life,senderPet,pets,host}){
     win.on('closed',()=>{if(panels.get(id)===win)panels.delete(id);});
     presentWindow(win);
     void win.loadFile(path.join(__dirname,'life-settings.html')).catch(error=>{
-      console.warn('[inbox] 生活设置加载失败',error.message);
+      console.warn('[inbox] 交互设置加载失败',error.message);
       if(!win.isDestroyed())win.close();
     });
   });
@@ -33,6 +33,21 @@ module.exports=function lifeSettings({life,senderPet,pets,host}){
     const status=patch?life.settings(patch):life.status();
     return {...status,pets:status.pets.filter(pet=>pet.id===id)};
   });
+  ipcMain.handle('inbox:fun-options',(e,patch)=>{
+    const id=panelId(e);
+    if(!id || patch?.prompt!==undefined)return null;
+    if(patch?.preview){
+      const current=interactions.update(id);
+      if(!current?.clips.includes(patch.preview))return false;
+      return pets.get(id).webContents.executeJavaScript('('+function(clip){
+        const s=sprites[0];
+        if(!s || s.fishTaskGuard?.tokens.size || s.sleeping || s.playback)return false;
+        s.fishManualPreview=clip;
+        try{s.playOnce(clip);return true;}finally{delete s.fishManualPreview;}
+      }.toString()+')('+JSON.stringify(patch.preview)+')');
+    }
+    return interactions.update(id,patch);
+  });
   ipcMain.handle('inbox:life-persona',async(e,edit)=>{
     const id=panelId(e);
     if(!id || typeof host!=='function')return {ok:false,reason:'unavailable'};
@@ -40,9 +55,13 @@ module.exports=function lifeSettings({life,senderPet,pets,host}){
       return {ok:false,reason:'invalid'};
     try{
       const result=await host('POST','/dsh-pet-7340/life-persona',JSON.stringify({
-        id, ...(edit===undefined?{}:{prompt:edit.prompt,expected:edit.expected})
+        id
       }));
-      return JSON.parse(result.body);
+      const base=JSON.parse(result.body);
+      const prompt=interactions.style(id);
+      if(edit && prompt!==edit.expected)return {ok:false,reason:'changed'};
+      if(edit && !interactions.update(id,{prompt:edit.prompt}))return {ok:false,reason:'unavailable'};
+      return {ok:true,name:base.name||id,prompt:interactions.style(id),defaultPrompt:base.prompt||base.defaultPrompt||'跟随原桌宠'};
     }catch{return {ok:false,reason:'unavailable'};}
   });
 };

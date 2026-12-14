@@ -6,7 +6,7 @@ const {spawn} = require('node:child_process');
 module.exports = function attachCourier({pets,config,save,queue,settingsMenu,root,animate}) {
   ipcMain.on('inbox:carry',(event,received)=>{
     const pet = BrowserWindow.fromWebContents(event.sender);
-    if(!pet || !Array.from(pets.values()).includes(pet) || event.senderFrame !== event.sender.mainFrame) return;
+    if(!pet || !require("./interactions.cjs").allows(pet,"drop") || !Array.from(pets.values()).includes(pet) || event.senderFrame !== event.sender.mainFrame) return;
     if(!Array.isArray(received) || !received.length || !received.every(p=>typeof p==='string' && path.isAbsolute(p))) return;
     // 接住文件时只记录来源。用户选好动作后才修改磁盘，Esc 可安全取消。
     const paths=[...new Set(received)];

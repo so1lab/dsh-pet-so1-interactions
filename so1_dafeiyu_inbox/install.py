@@ -13,7 +13,8 @@ HOOK = "  linuxPointer?.start();\n  petWindows.create();"
 OLD = HOOK + "\n  // dsh-pet-inbox v1\n  require('./dsh-pet-inbox/main.cjs')();"
 NEW = HOOK + "\n  // dsh-pet-inbox v2\n  require('./dsh-pet-inbox-v2/main.cjs')(petWindows.state.windows);"
 INPUT = "    if (!S.dragHasFiles(e)) return;"
-PAUSE = INPUT + "\n    if (!e.shiftKey) { this.stopMove(); this.stopThrow(); } // dsh-pet-inbox v2"
+LEGACY_PAUSE = INPUT + "\n    if (!e.shiftKey) { this.stopMove(); this.stopThrow(); } // dsh-pet-inbox v2"
+PAUSE = LEGACY_PAUSE.replace("if (!e.shiftKey)", "if (window.fishFeatures?.drop && !e.shiftKey)")
 START = "\n// BEGIN dsh-pet-inbox-v2\n"
 END = "// END dsh-pet-inbox-v2\n"
 
@@ -25,6 +26,35 @@ def atomic_write(path, data):
         os.replace(f.name, path)
     finally:
         Path(f.name).unlink(missing_ok=True)
+
+
+def deploy_plugin(base):
+    """Keep the versioned runtime outside the package manager's dsh-pet tree."""
+    import hashlib
+    root=base.parents[1]
+    parent=root.parent.parent if root.parent.name=="node_modules" else root.parent
+    target=parent/"so1_dafeiyu"/"releases"
+    files={p.name:p.read_bytes() for p in SOURCE.iterdir() if p.is_file()}
+    files["runtime.json"]=json.dumps({"python":sys.executable,"assets":str(root/"assets/webm")}).encode()
+    digest=hashlib.sha256()
+    for name,body in sorted(files.items()):
+        digest.update(name.encode()+b"\0"+hashlib.sha256(body).digest())
+    release=target/digest.hexdigest()[:20]
+    target.mkdir(parents=True,exist_ok=True)
+    if not release.exists():
+        with tempfile.TemporaryDirectory(dir=target) as tmp:
+            stage=Path(tmp)/"plugin"
+            stage.mkdir()
+            for name,body in files.items():
+                (stage/name).write_bytes(body)
+            stage.rename(release)
+    for name,body in files.items():
+        if (release/name).read_bytes()!=body:
+            raise ValueError("插件版本文件已变更，请检查 "+str(release))
+    print("so1_dafeiyu 2.0.0-beta.1",release)
+    # Only loaders stay inside Electron. Host upgrades can recreate them cheaply.
+    return {name:("module.exports=require("+json.dumps(str(release/name))+");\n").encode()
+            for name in ("main.cjs","knowledge.cjs")}
 
 
 def install_helper(opts):
@@ -41,6 +71,7 @@ def install_helper(opts):
     for p in [main, preload, controls]:
         original[p] = p.read_bytes()
         changes[p] = original[p].decode("utf-8").replace("\r\n","\n")
+    changes[controls]=changes[controls].replace(LEGACY_PAUSE,PAUSE)
     code = changes[main]
     if opts.uninstall:
         if NEW not in code or PAUSE not in changes[controls] or changes[preload].count(START)!=1:
@@ -52,6 +83,7 @@ def install_helper(opts):
         changes[main] = code.replace(NEW,HOOK)
         changes[controls] = changes[controls].replace(PAUSE,INPUT)
     else:
+        loaders=deploy_plugin(base)
         if NEW in code:
             # 更新已嵌入上游 preload 的事件处理器，只替换本组件的标记区域。
             pre = changes[preload]
@@ -62,12 +94,16 @@ def install_helper(opts):
             updated = head + START + (SOURCE/"pet-hook.js").read_text("utf-8-sig").rstrip() + "\n" + END + tail
             if b"\r\n" in original[preload]:
                 updated = updated.replace("\n","\r\n")
+            for name,body in loaders.items():
+                atomic_write(dest/name,body)
+            # Remove only unchanged legacy copies. Never delete custom edits.
             for item in SOURCE.iterdir():
-                if item.is_file():
-                    atomic_write(dest/item.name,item.read_bytes())
-            atomic_write(dest/"runtime.json",json.dumps({"python":sys.executable}).encode())
+                old=dest/item.name
+                if item.name not in loaders and item.is_file() and old.is_file() and old.read_bytes()==item.read_bytes():
+                    old.unlink()
             atomic_write(preload,updated.encode())
-            print("0.19.6-test 已更新，请重启 dsh。")
+            atomic_write(controls,original[controls].replace(LEGACY_PAUSE.splitlines()[-1].encode(),PAUSE.splitlines()[-1].encode()))
+            print("2.0.0-beta.1 已更新，请重启 dsh。")
             return
         if dest.exists() or START in changes[preload] or changes[controls].count(INPUT)!=1 or code.count(HOOK)!=1:
             raise ValueError("上游版本或组件目录不匹配。")
@@ -76,8 +112,9 @@ def install_helper(opts):
         changes[preload] += START + (SOURCE/"pet-hook.js").read_text("utf-8-sig").rstrip() + "\n" + END
         with tempfile.TemporaryDirectory(dir=base) as tmp:
             stage = Path(tmp)/"component"
-            shutil.copytree(SOURCE,stage,ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-            (stage/"runtime.json").write_text(json.dumps({"python":sys.executable}),encoding="utf8")
+            stage.mkdir()
+            for name,body in loaders.items():
+                (stage/name).write_bytes(body)
             stage.rename(dest)
     completed = []
     try:
@@ -225,7 +262,7 @@ ctx.effect(() => {
         if provider_host:
             if changed.count(provider_answer) != 1 or any(changed.count(original_chat) != 1 for original_chat, _ in provider_silent):
                 raise ValueError("当前宿主的新记忆提供方入口不兼容对话扩展。")
-            changed = changed.replace(provider_plain,provider_wired).replace(provider_answer,provider_answer_wired)
+            changed = changed.replace(provider_plain,provider_wired)
             for original_chat, silent in provider_silent:
                 changed = changed.replace(original_chat,silent)
         else:

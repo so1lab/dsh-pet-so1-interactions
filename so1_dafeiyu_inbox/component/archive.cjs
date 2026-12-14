@@ -190,7 +190,7 @@ async function release(x,y,duration){
     {transform:'translate('+dx+'px,'+dy+'px) scale(.12)',opacity:0}],{duration,fill:'forwards',easing:'ease-in'}).finished;
   card.remove();
 }
-async function approach(pet,point,confirm,walk=actions.walk,desktop=null){
+async function approach(pet,point,confirm,walk=require("./interactions.cjs").actionsFor(pet).walk,desktop=null){
   const g=await geometry(pet),area=screen.getDisplayNearestPoint(point).workArea;
   const gap=g.w/2+25;
   let side=g.x<point.x?-1:1;
@@ -206,6 +206,7 @@ async function approach(pet,point,confirm,walk=actions.walk,desktop=null){
   }finally{clearTimeout(timer);}
 }
 module.exports=async function archive(pet,groups,onArrive,allFiled=true,journey={}){
+  const actions=require('./interactions.cjs').actionsFor(pet);
   if(!pet || pet.isDestroyed() || !pet.isVisible())return;
   const origin=journey.origin || await geometry(pet);
   let allDelivered=allFiled;
@@ -279,6 +280,7 @@ module.exports.motion={geometry,evaluate,travel,strideFor};
 // 发现动作不依赖桌面图标是否可见。这样即使文件暂时被窗口遮住，
 // 大肥鱼也会先对“新文件出现”作出反应，靠近和偷看则等待图标可见。
 module.exports.reactToFile=async function(pet,{token,alive=()=>true,episodeId=null,stationary=false}) {
+  const actions=require('./interactions.cjs').actionsFor(pet);
   const valid=()=>alive() && !pet.isDestroyed() && pet.isVisible();
   if(!valid())throw Error('发现文件动作已取消');
   const accepted=await evaluate(pet,function(id,episode,local){
@@ -304,6 +306,7 @@ module.exports.reactToFile=async function(pet,{token,alive=()=>true,episodeId=nu
 };
 // 新文件观察只查询桌面，不打开资源管理器、不施法、不投放或移动文件。
 module.exports.visitFile=async function(pet,file,{point,token,alive=()=>true,prepareDialogue,episodeId=null,skipReaction=false}) {
+  const actions=require('./interactions.cjs').actionsFor(pet);
   const valid=()=>alive() && !pet.isDestroyed() && pet.isVisible();
   const cancel=()=>evaluate(pet,function(id){
     const s=sprites[0];if(s.fishDesktopVisitToken!==id)return;

@@ -4,10 +4,10 @@ module.exports=function installFeedMenu(installed=[],extension=[],desktopTidy=fa
   if(!shared || typeof shared.mountContextMenu!=='function' || shared.fishFeedMenuInstalled)return;
   const mount=shared.mountContextMenu;
   const feed={label:'投喂大肥鱼',action:'fish-feed-recommendation'};
-  const tools={label:'大肥鱼工具',children:[
-    {label:'打开仓库',hint:'双击桌宠',action:'fish-open-warehouse'},
-    {label:'记忆星图',action:'fish-memory-cabin'},
-    {label:'生活设置',action:'fish-life-settings'}
+  const tools={label:'趣味交互',children:[
+    {label:'文件仓库',hint:'双击桌宠',action:'fish-open-warehouse'},
+    {label:'交互记忆',action:'fish-memory-cabin'},
+    {label:'交互设置',action:'fish-life-settings'}
   ]};
   const tidy={label:'规整桌面图标',action:'fish-tidy-preview'};
   const types={label:'查看图标类型',action:'fish-tidy-types'};
@@ -36,7 +36,7 @@ module.exports=function installFeedMenu(installed=[],extension=[],desktopTidy=fa
     const group=(label,names)=>({label,children:names.map(anim=>({label:anim,anim,fishPreview:true}))});
     if(!missingExtension.length && !other.length)return;
     const children=[...native];
-    if(missingExtension.length)children.unshift(group('大肥鱼扩展',missingExtension));
+    if(missingExtension.length)children.unshift(group('趣味动作',missingExtension));
     if(other.length)children.push(group('其他已安装动作',other));
     const branch={label:'动作',children};
     if(index>=0)tree[index]=branch;
@@ -47,9 +47,13 @@ module.exports=function installFeedMenu(installed=[],extension=[],desktopTidy=fa
     tree.splice(tree.findIndex(item=>item.action==='open-site')+1,0,feed);
     const chat=tree.findIndex(item=>item.action==='chat');
     tree.splice(chat<0?tree.indexOf(feed)+1:chat+1,0,tools);
-    if(desktopTidy && typeof sprites!=='undefined' && sprites[0]?.assetRoot==='main'){
+    const flags=window.fishFeatures || {};
+    tools.children[0].hint=flags.doubleClick===false?'':'双击桌宠';
+    if(desktopTidy && typeof sprites!=='undefined' && (sprites[0]?.assetRoot==='main' || flags.compatible)){
       const state=window.fishTidyState;
-      const desktopActions=state?.active?[stop]:[tidy,types,grouped,mischievous,...(state?.canUndo?[undo]:[])];
+      const desktopActions=state?.active?[stop]:[
+        ...(flags.tidy===false?[]:[{label:'规整桌面图标',children:[{...tidy,label:'推回左侧'},grouped,types]}]),
+        ...(flags.prank?[mischievous]:[]),...(state?.canUndo?[undo]:[])];
       tree[tree.indexOf(tools)]={...tools,children:[...tools.children,...desktopActions]};
     }
     addPreviews(tree);

@@ -70,7 +70,7 @@
   const $=id=>document.getElementById(id);
   const editor=$('personaText'),save=$('personaSave'),reset=$('personaReset'),reload=$('personaReload');
   const feedback=$('personaStatus');
-  let page='behavior',savedPersona=null,personaBusy=false;
+  let page='games',savedPersona=null,personaBusy=false;
   const dirty=()=>savedPersona!==null && editor.value.trim()!==savedPersona.prompt.trim();
   function updateEditor(){
     editor.disabled=personaBusy || !savedPersona;
@@ -80,9 +80,9 @@
   }
   function applyPersona(result){
     savedPersona=result;
-    editor.value=result.prompt;
+    editor.value=result.prompt;syncStyle();
     editor.placeholder=result.defaultPrompt;
-    $('personaScope').textContent='当前桌宠：'+result.name+'。用于聊天、碎碎念和桌面台词。留空时沿用 dsh-pet 默认人设。';
+    $('personaScope').textContent='当前桌宠：'+result.name+'。仅用于偷看文件的生成台词，留空跟随原桌宠。';
   }
   async function readPersona(){
     if(personaBusy)return;
@@ -103,7 +103,7 @@
       const result=await window.fishSettings.persona({prompt:editor.value,expected:savedPersona.prompt});
       if(result?.ok){
         applyPersona(result);
-        feedback.textContent=result.prompt?'已保存，下次生成回复或台词时生效。':'已恢复默认人设。';
+        feedback.textContent=result.prompt?'已保存，下次生成桌面台词时生效。':'已恢复默认人设。';
       }else if(result?.reason==='changed'){
         feedback.textContent='性格已在别处修改。请复制当前草稿，再重新读取。';
       }else if(result?.reason==='config-unreadable'){
@@ -121,6 +121,52 @@
   reload.onclick=()=>{
     if(!dirty() || window.confirm('放弃当前未保存的修改？'))void readPersona();
   };
+  const styles=$('styles');
+  const syncStyle=()=>styles.value=[...styles.options].some(o=>o.value===editor.value)?editor.value:'custom';
+  styles.onchange=()=>{if(styles.value==='custom'){editor.focus();return;}editor.value=styles.value;editor.oninput();};
+  editor.addEventListener('input',syncStyle);
+  reset.addEventListener('click',syncStyle);
+  const flags=[...document.querySelectorAll('[data-feature]')];
+  const api=async patch=>{
+    const result=await window.fishSettings.options(patch);
+    if(!result)throw Error('不可用');
+    return result;
+  };
+  const mapping={};
+  async function load(){
+    try{
+      const data=await api();
+      $('scope').textContent=(data.classic?'大肥鱼经典版':'通用桌宠版')+' · '+data.clips.length+' 个可选动作';
+      for(const el of flags){
+        const key=el.dataset.feature;
+        el.checked=data.flags[key];el.disabled=false;
+        el.onchange=async()=>{
+          el.disabled=true;
+          try{const saved=await api({flags:{[key]:el.checked}});el.checked=saved.flags[key];$('gameStatus').textContent='已保存。进行中的任务可继续停止或撤销。';}
+          catch{el.checked=!el.checked;$('gameStatus').textContent='保存失败，请重试。';}
+          finally{el.disabled=false;}
+        };
+      }
+      for(const [key,[name]] of Object.entries(data.roles)){
+        const label=document.createElement('label'),select=document.createElement('select'),play=document.createElement('button');
+        label.textContent=name;select.setAttribute('aria-label',name);
+        select.add(new Option('自动选择',''));
+        for(const clip of data.clips)select.add(new Option(clip,clip));
+        select.value=data.mapping?.[key] || '';mapping[key]=select;
+        play.textContent='预览';play.onclick=async()=>{
+          try{await api({preview:select.value || data.automatic[key]});$('mapStatus').textContent='正在预览 · '+name;}
+          catch{$('mapStatus').textContent='当前动作不可用或桌宠正在忙。';}
+        };
+        label.append(select,play);$('mapping').append(label);
+      }
+      $('saveMap').onclick=async()=>{
+        try{await api({mapping:Object.fromEntries(Object.entries(mapping).map(([k,v])=>[k,v.value]))});$('mapStatus').textContent='搭配已保存，新任务生效。';}
+        catch{$('mapStatus').textContent='保存失败，请重新检查动作。';}
+      };
+      $('resetMap').onclick=()=>{for(const select of Object.values(mapping))select.value='';$('mapStatus').textContent='点击保存搭配后生效。';};
+    }catch{$('scope').textContent='角色暂未就绪，请稍后重新打开设置。';}
+  }
+  void load();
   const tabs=[...document.querySelectorAll('[data-page]')];
   for(const tab of tabs)tab.onclick=()=>{
     page=tab.dataset.page;

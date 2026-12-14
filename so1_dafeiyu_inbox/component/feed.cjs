@@ -13,7 +13,7 @@ module.exports=function setupFeed(pets,desktopTidy=false){
   let panel;
   let installed=[];
   try{
-    installed=fs.readdirSync(path.resolve(__dirname,'../../../assets/webm'),{withFileTypes:true})
+    installed=fs.readdirSync(path.resolve(require('./asset-base.cjs'),'.'),{withFileTypes:true})
       .filter(file=>file.isFile() && file.name.endsWith('.webm')).map(file=>file.name.slice(0,-5))
       .sort((a,b)=>a.localeCompare(b,'zh-CN'));
   }catch{} // The upstream menu still works when the default asset folder is unavailable.

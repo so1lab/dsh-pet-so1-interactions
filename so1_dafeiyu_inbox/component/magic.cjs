@@ -61,7 +61,7 @@ module.exports = async function cast(pet, action, operation) {
         const s=sprites[0];
         if(s && s.anim===clip && !s.dragState.active){
           delete s.inboxMagic;
-          s.stopMove();s.stopThrow();s.playOnce('待机呼吸休闲');
+          s.stopMove();s.stopThrow();s.playIdle();
         }
       }.toString()+')('+JSON.stringify(action.clip)+')').catch(()=>{});
     }

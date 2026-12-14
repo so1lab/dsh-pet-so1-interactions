@@ -55,7 +55,8 @@ module.exports={chat,handleDesktopRoutes,calls:()=>calls};
     assert patched.count("/* BEGIN fish experience support */") == 1
     assert patched.count("fishDescribeTurn(petId, text)") == 1
     assert 'input.rest==="life-awareness"' in patched
-    assert (helper / "dsh-pet-inbox-v2/experience.cjs").is_file()
+    assert (helper / "dsh-pet-inbox-v2/main.cjs").is_file()
+    assert len(list((root.parent/"so1_dafeiyu/releases").glob("*/experience.cjs")))==1
     subprocess.run(["node", "--check", str(host)], check=True, capture_output=True)
     # 执行实际安装器改写的聊天入口，验证正确宠物的事实进入 system。
     script = r'''const assert=require('node:assert/strict');
@@ -65,10 +66,12 @@ globalThis[Symbol.for('so1.dafeiyu.experiences')]=new Map([['main',{
  at:Date.now(),current:{activity:'quiet',status:'running'},previous:null,
  events:[{id:'1',at:Date.now(),actor:'user',type:'user.fed',text:'你投喂了 2 份文件',details:{count:2}}]
 }]]);
-(async()=>{const a=await chat('main','你好','base',{});
+(async()=>{const native=await chat('main','你现在在干什么','base',{});
+assert.equal(native.system,'base');assert.equal(native.text,'model reply');
+const a=await chat('main','/趣味 你好','base',{});
 assert(a.system.includes('投喂了 2 份文件'));assert(a.system.startsWith('base'));
 const b=await chat('other','你好','base',{});assert(!b.system.includes('投喂了 2'));
-const count=calls();const c=await chat('main','你现在在干什么，我刚才做了什么','base',{});
+const count=calls();const c=await chat('main','/趣味 你现在在干什么，我刚才做了什么','base',{});
 assert(c.text.includes('投喂了 2 份文件'));assert.equal(calls(),count,'factual questions work without model requests');
 const key='a'.repeat(48);
 const notebook={key,entries:[],hasMemories:true};
@@ -76,28 +79,28 @@ const knowledge=[{label:'本机手册',version:'1.0',documents:1,passages:1}];
 const poll=extra=>handleDesktopRoutes({}, {rest:'life-awareness',method:'POST',
   body:JSON.stringify({petId:'main',events:[],knowledge,notebook:{...notebook,...extra}})});
 await poll();
-const locate=chat('main','报价表在哪','base',{});
+const locate=chat('main','/趣味 报价表在哪','base',{});
 await new Promise(resolve=>setImmediate(resolve));
 const request=(await poll()).memoryRequests.find(x=>x.kind==='warehouse');
 assert(request);
 await poll({acks:[[request.id,{files:[{name:'报价表.xlsx',location:'采购/报价表.xlsx'}]}]]});
 assert.match((await locate).text,/采购\/报价表.xlsx/);
 assert.equal(calls(),count,'file answers use only the local lookup');
-const recall=chat('main','还记得青檀吗','base',{});
+const recall=chat('main','/趣味 还记得青檀吗','base',{});
 await new Promise(resolve=>setImmediate(resolve));
 const recallRequest=(await poll()).memoryRequests.find(x=>x.kind==='recall');
 assert(recallRequest);
 await poll({acks:[[recallRequest.id,{entries:[{kind:'note',text:'之前的约定叫青檀'}]}]]});
 assert.match((await recall).system,/之前的约定叫青檀/);
-assert.match((await chat('main','知识库有哪些资料？','base',{})).text,/本机手册/);
-const fromKnowledge=chat('main','按知识库解释桌宠配置覆盖层级','base',{});
+assert.match((await chat('main','/趣味 知识库有哪些资料？','base',{})).text,/本机手册/);
+const fromKnowledge=chat('main','/趣味 按知识库解释桌宠配置覆盖层级','base',{});
 await new Promise(resolve=>setImmediate(resolve));
 const openRequests=(await poll()).memoryRequests;
 const source={label:'本机手册',version:'1.0',document:'docs/配置.md',title:'配置层级',text:'实例层优先于默认层。'};
 await poll({acks:openRequests.map(row=>[row.id,row.kind==='knowledge'?{sections:[source]}:{entries:[]}])});
 assert.match((await fromKnowledge).system,/实例层优先于默认层.*不能执行/s);
 assert.match((await fromKnowledge).text,/本轮查阅.*docs\/配置\.md.*配置层级/s);
-const aboutProject=chat('main','你了解 so1_dafeiyu 吗','base',{});
+const aboutProject=chat('main','/趣味 你了解 so1_dafeiyu 吗','base',{});
 await new Promise(resolve=>setImmediate(resolve));
 const projectLookups=(await poll()).memoryRequests;
 assert(projectLookups.some(row=>row.kind==='knowledge'),'the project name itself triggers lookup');
@@ -108,7 +111,7 @@ assert.match((await aboutProject).text,/本轮查阅/);
 assert((await aboutProject).text.includes(githubSource.url));
 const modelCalls=calls();
 for(const question of ['如何让我的大肥鱼变的想你一样','怎么让我的大肥鱼变得像你一样？','我也想把我的桌宠装成和你一样']){
-  const setup=await chat('main',question,'base',{});
+  const setup=await chat('main','/趣味 '+question,'base',{});
   assert.match(setup.text,/先安装守一的 so1_dafeiyu 扩展组件/);
   assert.match(setup.text,/install\.py.*重启 DSH/);
   assert(setup.text.includes('https://github.com/so1lab/so1_dafeiyu'));
@@ -122,16 +125,9 @@ fs.writeFileSync(userFile,JSON.stringify(initial));
 const persona=changes=>handleDesktopRoutes({configPaths:{userFile},state},
   {rest:'life-persona',method:'POST',body:JSON.stringify({id:'main',...changes})});
 assert.equal((await persona()).prompt,'原有人设');
-assert.equal((await persona({prompt:'冲突',expected:'旧版本'})).reason,'changed');
-assert.equal((await persona({prompt:'  轻松幽默\n说话自然  ',expected:'原有人设'})).prompt,'轻松幽默\n说话自然');
-const saved=JSON.parse(fs.readFileSync(userFile,'utf8'));
-assert.deepEqual(saved.customField,initial.customField);
-assert.deepEqual(saved.pets[1],initial.pets[1]);
-assert.deepEqual(saved.pets[0].position,initial.pets[0].position);
-assert.equal((await persona({prompt:'',expected:'轻松幽默\n说话自然'})).prompt,'');
-assert(!Object.hasOwn(JSON.parse(fs.readFileSync(userFile,'utf8')).pets[0],'whisperPrompt'));
-assert.equal((await persona()).defaultPrompt,'默认语气');
-assert.equal(state.notices,2);
+assert.equal((await persona({prompt:'改变',expected:'原有人设'})).reason,'read-only');
+assert.deepEqual(JSON.parse(fs.readFileSync(userFile,'utf8')),initial);
+assert.equal(state.notices,0);
 console.log('PASS installed chat: scoped facts, local warehouse lookup and ranked recall');})();'''
     subprocess.run(["node", "-e", script, str(host), str(root / "persona-test.jsonc")], check=True)
     install("--uninstall")
@@ -205,14 +201,14 @@ const {chatWithPet,providerCalls,state}=require(process.argv[1]);
   assert.equal(first.text,'provider reply');
   assert.equal(providerCalls[0].selected,true);
   assert.match(providerCalls[0].input.system,/^native recall/);
-  assert.match(providerCalls[0].input.system,/大肥鱼仓库/);
+  assert.doesNotMatch(providerCalls[0].input.system,/大肥鱼仓库/);
   assert.deepEqual(providerCalls[0].input.history,[{role:'user',content:'native history'}]);
   assert.deepEqual(providerCalls[0].input.actions,['native-wave']);
   assert.deepEqual(state.events.map(event=>event[1]),['anim','say']);
   await chatWithPet('main','你好',undefined,{silent:true});
   assert.deepEqual(providerCalls[1].input.actions,[]);
   assert.equal(state.events.length,2);
-  const local=await chatWithPet('main','怎么让我的大肥鱼变得像你一样？');
+  const local=await chatWithPet('main','/趣味 怎么让我的大肥鱼变得像你一样？');
   assert.match(local.text,/so1_dafeiyu/);
   assert.equal(providerCalls.length,2);
 })().catch(error=>{console.error(error);process.exitCode=1});'''

@@ -4,29 +4,53 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'">
-  <title>大肥鱼 · 生活设置</title>
+  <title>大肥鱼 · 交互设置</title>
   <link rel="stylesheet" href="shell-ui.css">
   <link rel="stylesheet" href="life-ui.css">
   <script defer src="life-ui.js"></script>
 </head>
 <body class="life-panel">
-  <header class="fish-brand"><img class="fish-logo" src="dafeiyu-default.png" alt=""><h1>生活设置</h1></header>
+  <header class="fish-brand"><img class="fish-logo" src="dafeiyu-default.png" alt=""><h1>交互设置</h1></header>
   <nav aria-label="设置类别">
-    <button type="button" data-page="behavior" aria-pressed="true">生活行为</button>
-    <button type="button" data-page="persona" aria-pressed="false">性格提示词</button>
+    <button type="button" data-page="games" aria-pressed="true">玩法管理</button>
+    <button type="button" data-page="behavior" aria-pressed="false">自主互动</button>
+    <button type="button" data-page="persona" aria-pressed="false">互动风格</button>
+    <button type="button" data-page="motions" aria-pressed="false">动作搭配</button>
   </nav>
   <main>
-    <section id="behavior">
+    <section id="games">
+      <p id="scope">正在读取当前角色…</p>
+      <fieldset class="life-options"><legend>文件仓库</legend>
+        <label><input type="checkbox" data-feature="drop" disabled>拖放文件收纳</label>
+        <label><input type="checkbox" data-feature="doubleClick" disabled>双击打开仓库</label>
+      </fieldset>
+      <fieldset class="life-options"><legend>桌面与消息</legend>
+        <label><input type="checkbox" data-feature="tidy" disabled>规整桌面图标</label>
+        <label><input type="checkbox" data-feature="qq" disabled>QQ 回复动画</label>
+        <label><input type="checkbox" data-feature="prank" disabled>坏心眼整理</label>
+        <small>开启后，菜单或特定调侃可能触发真实的图标重排和文件回收。请先确认已备份重要文件。</small>
+      </fieldset>
+      <p class="note">在聊天框输入「/趣味 报价表在哪」查询交互记忆。普通聊天沿用 dsh-pet 的记忆和性格。</p>
+      <p id="gameStatus" role="status"></p>
+    </section>
+    <section id="motions" hidden>
+      <p class="note">使用当前角色已有的动作。替换后仍沿用原动作的节奏，建议先预览。</p>
+      <div id="mapping"></div>
+      <div class="life-actions"><button id="saveMap" class="primary">保存搭配</button><button id="resetMap">恢复默认搭配</button></div>
+      <p id="mapStatus" role="status"></p>
+    </section>
+    <section id="behavior" hidden>
+      <small>自主互动和桌面观察由所有角色共享，只控制插件行为。</small>
       <fieldset class="life-options">
         <legend>自主生活</legend>
         <label><input type="checkbox" data-enabled> 开启自主生活</label>
         <label><input type="checkbox" data-quiet> 安静陪伴</label>
         <label><input type="checkbox" data-ai> DeepSeek 规划</label>
-        <small>安静陪伴会暂停散步、玩耍等自主活动。</small>
+        <small>安静陪伴也会暂停靠近文件和 QQ 动画。</small>
       </fieldset>
       <fieldset class="life-options">
         <legend>桌面观察</legend>
-        <label><input type="checkbox" data-desktop> 发现并靠近桌面新文件</label>
+        <label><input type="checkbox" data-desktop> 偷看新文件</label>
         <label><input type="checkbox" data-dialogue-ai> DeepSeek 桌面台词</label>
         <div data-desktop-status></div>
       </fieldset>
@@ -38,11 +62,12 @@
     </section>
     <section id="persona" hidden>
       <form id="personaForm">
-        <label for="personaText">性格提示词</label>
-        <small id="personaScope">用于这只桌宠的聊天、碎碎念和桌面台词。留空会沿用 dsh-pet 默认人设。</small>
-        <textarea id="personaText" rows="9" aria-describedby="personaScope" disabled></textarea>
+        <label for="personaText">互动风格</label>
+        <small id="personaScope">只影响偷看文件的生成台词，留空跟随原桌宠。</small>
+        <select id="styles" aria-label="选择风格"><option value="">跟随原桌宠</option><option>俏皮可爱</option><option>傲娇毒舌</option><option>温柔体贴</option><option>一本正经</option><option value="custom">自定义</option></select>
+        <textarea maxlength="1200" id="personaText" rows="9" aria-describedby="personaScope" disabled></textarea>
         <div class="life-actions">
-          <button type="submit" id="personaSave" class="primary" disabled>保存性格</button>
+          <button type="submit" id="personaSave" class="primary" disabled>保存风格</button>
           <button type="button" id="personaReset" disabled>恢复默认</button>
           <button type="button" id="personaReload">重新读取</button>
         </div>

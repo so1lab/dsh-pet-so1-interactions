@@ -99,6 +99,9 @@ module.exports = function lifePulse(createLife, env, saved, walk) {
           '发现有文件':'discover_file','普通小跑-桌面靠近循环':'approach_file',
           '偷偷看文件':'peek_file','一脸嫌弃':'disdain_file','回复QQ消息':'qq_reply','双手推箱子':'push_icon','尾巴一扫':'sweep_icon','尾巴一弹':'sweep_icon','呆毛雷达':'scan_icons',
           '待机呼吸休闲':'quiet','睡觉-开始':'nap','睡觉-循环':'nap','睡觉-起来':'wake'};
+        if(s.fishTaskGuard?.tokens.size && typeof window!=='undefined'){
+          for(const [name,type] of Object.entries(window.fishFeatures?.events || {}))if(type)taskClips[name]=type;
+        }
         const preview=!!s.fishManualPreview && s.fishManualPreview===args[0];
         const activity=preview?'external':s.fishDesktopVisitToken && args[0]===walk.clip?'approach_file':taskClips[args[0]] || 'external';
         // 待机与持锁的桌面观察是程序自己的动作，不应触发用户操作的等待时间。
@@ -297,5 +300,6 @@ module.exports = function lifePulse(createLife, env, saved, walk) {
     session:life.session,seq:life.seq,events:life.events.slice(),working,
     stationaryReady:working && !env.busy && !interacting && !physical && !env.fullscreen &&
       !env.quietMode && !env.suspended && env.visible && now-life.lastInput>2000,
-    backgroundReady:plan.planning.ready && !s.pet.fixedEnabled};
+    backgroundReady:!s.pet.fixedEnabled && (life.enabled?plan.planning.ready:
+      !protectedNow && !env.quietMode && !env.fullscreen && now-life.lastInput>2000)};
 };

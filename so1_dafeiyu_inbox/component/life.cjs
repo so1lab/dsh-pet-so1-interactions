@@ -12,7 +12,7 @@ module.exports = function startLife({pets, data, config, save, host, warehouse})
   const file=path.join(data,'life-state.json');
   let saved={};
   let availableClips=[];
-  try { availableClips=fs.readdirSync(path.resolve(__dirname,'../../../assets/webm')).filter(n=>n.endsWith('.webm')).map(n=>n.slice(0,-5)); } catch {}
+  try { availableClips=fs.readdirSync(path.resolve(require('./asset-base.cjs'),'.')).filter(n=>n.endsWith('.webm')).map(n=>n.slice(0,-5)); } catch {}
   try { const parsed=JSON.parse(fs.readFileSync(file,'utf8')); if(parsed.version===1) saved=parsed.pets || {}; } catch {}
   const holds=new Map(),running=new Set(),latest=new Map(),background=new Map();
   let desktop=null;

@@ -10,7 +10,7 @@ function ready(id,idle){
     s.fishTidyThinking?.();
     delete s.fishTidyToken;
     if(!s.dragState.active && !s.frozen && !s.sleeping && !s.chatOpen && !s.menuOpen && !s.todoOpen &&
-        (s.assetRoot==='main')){
+        (s.assetRoot==='main' || window.fishFeatures?.compatible)){
       s.stopMove();s.stopThrow();s.switchTo(idle,false);
     }
   }
@@ -18,7 +18,7 @@ function ready(id,idle){
 }
 function begin(id){
   const s=typeof sprites!=='undefined' && sprites[0];
-  if(!s || s.assetRoot!=='main' || s.dragState.active || s.pet?.fixedEnabled || s.frozen ||
+  if(!s || (s.assetRoot!=='main' && !window.fishFeatures?.compatible) || s.dragState.active || s.pet?.fixedEnabled || s.frozen ||
     s.sleeping || s.chatOpen || s.todoOpen || s.fishLife?.env.fullscreen || s.fishLife?.env.suspended)
     throw Error('大肥鱼现在不能整理桌面');
   s.fishTidyToken=id;
@@ -38,14 +38,14 @@ function sweepOffset(point,direction){
     y:stage.y+stage.height*point[1]/360-hit.y-hit.height/2};
 }
 
-function keepThinking(id,playing){
+function keepThinking(id,playing,think){
   const s=sprites[0];
-  if(s.fishTidyToken!==id || s.anim!=='工作状态-思考冒泡')return;
+  if(s.fishTidyToken!==id || s.anim!==think)return;
   const video=s.front===0?s.videoA:s.videoB;
   s.fishTidyThinking?.();
   if(playing){
     const loop=()=>{
-      if(s.fishTidyToken!==id || s.anim!=='工作状态-思考冒泡')clear();
+      if(s.fishTidyToken!==id || s.anim!==think)clear();
       else if(video.currentTime>3.2 && !video.seeking)video.currentTime=1.62;
     };
     const clear=()=>{
@@ -107,6 +107,10 @@ async function continuePose(id,clip,until,rate,seek=0){
   };
   try{
     check();
+    if(Number.isFinite(video.duration) && video.duration>0){
+      until=Math.min(until,video.duration*.85);
+      seek=Math.min(seek,video.duration*.6);
+    }
     if(seek>video.currentTime)video.currentTime=seek;
     if(until && typeof video.requestVideoFrameCallback==='function')frame=video.requestVideoFrameCallback(watchFrame);
     video.playbackRate=rate;
@@ -119,7 +123,7 @@ async function continuePose(id,clip,until,rate,seek=0){
       await new Promise(resolve=>setTimeout(resolve,16));
     }
     check();
-    if(until && (frame===null?video.currentTime:painted ?? -1)<until)throw Error('动作没播到目标帧');
+    if(until && !video.ended && (frame===null?video.currentTime:painted ?? -1)<until)throw Error('动作没播到目标帧');
     video.pause();
   }finally{
     if(frame!==null)video.cancelVideoFrameCallback(frame);
@@ -153,13 +157,17 @@ async function pose(id,clip,startAt,endAt,rate,shove,mirror){
       if(video.classList.contains('is-front') && video.readyState>=2){
         if(!initialized){
           initialized=true;
+          if(Number.isFinite(video.duration) && video.duration>0 && endAt>=video.duration){
+            startAt=Math.min(startAt,video.duration*.25);
+            endAt=video.duration*.75;
+          }
           if(mirror)video.style.transform='scaleX(-1)';
           if(startAt>0)video.currentTime=startAt;
           if(shove && typeof video.requestVideoFrameCallback==='function')frame=video.requestVideoFrameCallback(watchFrame);
         }
         const visibleTime=frame===null?video.currentTime:painted;
         if(ended && endAt>0 && video.currentTime<endAt)throw Error('动作素材不足，未到达发力帧');
-        if(!video.seeking && (endAt===0?ended:visibleTime!==null && visibleTime>=endAt)){
+        if(!video.seeking && (endAt===0?ended:ended || (visibleTime!==null && visibleTime>=endAt))){
           // Hold actual contact until the shell confirms the new cell.
           video.pause();
           return;
@@ -174,6 +182,7 @@ async function pose(id,clip,startAt,endAt,rate,shove,mirror){
 }
 
 module.exports=function motion(pet,id){
+  const actions=require('./interactions.cjs').actionsFor(pet);
   const run=(fn,...args)=>evaluate(pet,fn,...args);
   const gesture=(clip,start=0,end=0,rate=1,shove=0,mirror=false)=>run(pose,id,clip,start,end,rate,shove,mirror);
   const walk=actions.desktopWalk;
@@ -188,13 +197,13 @@ module.exports=function motion(pet,id){
     scanObserve:()=>run(continuePose,id,scan.clip,scan.observeMs/1000,1.8),
     scanNod:()=>run(continuePose,id,scan.clip,scan.revealMs/1000,1.5,scan.nodStartMs/1000),
     scanFinish:()=>run(continuePose,id,scan.clip,0,1.55),
-    batchThink:()=>gesture('工作状态-思考冒泡',0,.875,1.45,'left'),
-    showThought:()=>run(continuePose,id,'工作状态-思考冒泡',1.84,1.35),
-    keepThinking:playing=>run(keepThinking,id,playing),
+    batchThink:()=>gesture(actions.think?.clip || '工作状态-思考冒泡',0,.875,1.45,'left'),
+    showThought:()=>run(continuePose,id,actions.think?.clip || '工作状态-思考冒泡',1.84,1.35),
+    keepThinking:playing=>run(keepThinking,id,playing,actions.think?.clip || "工作状态-思考冒泡"),
     batchCast:()=>gesture(magic.clip,0,magic.releaseMs/1000,1.65,'left',true),
     finishBatchCast:()=>run(continuePose,id,magic.clip,0,1.6),
-    sleeves:()=>gesture('点击回应-元气挥手',0,.64,1.25),
-    rest:()=>gesture('工作状态-垂头叹气冒汗',0,1.2),
+    sleeves:()=>gesture(actions.sleeves?.clip || '点击回应-元气挥手',0,.64,1.25),
+    rest:()=>gesture(actions.rest?.clip || '工作状态-垂头叹气冒汗',0,1.2),
     push:(continuing,direction='left')=>gesture(push.clip,(continuing?push.repeatMs:push.approachMs)/1000,push.contactMs/1000,push.rate,direction),
     sweep:(direction='left')=>gesture(sweep.clip,sweep.approachMs/1000,sweep.contactMs/1000,sweep.rate,direction),
     trackSweep:(rising,duration)=>{

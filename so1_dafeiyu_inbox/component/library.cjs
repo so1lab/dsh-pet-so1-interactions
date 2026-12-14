@@ -36,7 +36,7 @@ module.exports=function library({pets,worker,root,queue,life}) {
   }
   ipcMain.on('inbox:library',e=>{if(fromPet(e))show(BrowserWindow.fromWebContents(e.sender));});
   ipcMain.on('inbox:auto',(e,paths)=>{
-    if(fromPet(e) && Array.isArray(paths) && paths.length && paths.every(p=>typeof p==='string' && path.isAbsolute(p)))
+    if(fromPet(e) && require('./interactions.cjs').allows(BrowserWindow.fromWebContents(e.sender),'drop') && Array.isArray(paths) && paths.length && paths.every(p=>typeof p==='string' && path.isAbsolute(p)))
       queue({action:'drop',paths},BrowserWindow.fromWebContents(e.sender));
   });
   ipcMain.handle('inbox:entries',e=>{if(fromPanel(e))return worker({action:'catalog'},root());});

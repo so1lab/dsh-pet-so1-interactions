@@ -4,7 +4,7 @@ const path=require('node:path');
 
 function readyForReply(priority=false,settling=false){
   const s=typeof sprites==='undefined'?null:sprites[0];
-  if(!s || s.assetRoot!=='main' || s.sleeping || s.frozen || s.dragState?.active ||
+  if(!s || (s.assetRoot!=='main' && !window.fishFeatures?.compatible) || s.sleeping || s.frozen || s.dragState?.active ||
     s.menuOpen || s.chatOpen || s.todoOpen || s.whisperOn || s.playback ||
     s.throwRef!=null || s.posFollow!=null || s.fishLife?.env?.suspended || s.fishLife?.env?.fullscreen)return false;
   if(priority && (s.fishLife?.owns || s.fishDesktopVisitToken))return true;
@@ -74,6 +74,10 @@ module.exports=function qqReplyPlayer(acquire){
     if(pending && pending.expires<Date.now())pending=null;
     const item=pendingOwner || pending;
     if(busy || !item || !pet || pet.isDestroyed() || !pet.isVisible())return;
+    if(!require('./interactions.cjs').allows(pet,'qq')){
+      if(item.ack){pendingOwner=null;item.ack('skipped');}else pending=null;
+      return;
+    }
     const web=pet.webContents;
     if(web.isLoadingMainFrame())return;
     busy=true;
@@ -108,7 +112,7 @@ module.exports=function qqReplyPlayer(acquire){
           finally{checkingMarker=false;}
         },50);
       }
-      const args=[action.clip,action.timeoutMs,item.startBy || 0,item.ack?action.sendAtSeconds:0,item.id];
+      const args=[require('./interactions.cjs').actionsFor(pet).qqReply.clip,action.timeoutMs,item.startBy || 0,item.ack?action.sendAtSeconds:0,item.id];
       result=await web.executeJavaScript('('+playReply.toString()+')('+readyForReply.toString()+','+
         args.map(value=>JSON.stringify(value)).join(',')+')');
     }catch{

@@ -29,3 +29,10 @@
   .life-panel { padding-block: 13px; }
   #personaText { height: 145px; }
 }
+
+.life-panel nav{flex-wrap:wrap}
+.life-panel [hidden]{display:none!important}
+.life-panel select{color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px;min-width:0;font:inherit}
+#mapping label{display:grid;grid-template-columns:5em 1fr auto;gap:10px;align-items:center;margin:8px 0}
+.note,#scope,#gameStatus,#mapStatus{line-height:1.75;color:var(--muted);margin:16px 0}
+#motions .life-actions{position:sticky;bottom:0;background:var(--surface);padding:12px}

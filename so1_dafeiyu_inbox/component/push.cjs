@@ -30,7 +30,7 @@ module.exports=async function push(pet,folder,label) {
   let hidden=false;
   try {
     await win.loadFile(path.join(__dirname,'push.html'));
-    const movie=pathToFileURL(path.resolve(__dirname,'../../../assets/webm/侧身急躁跑.webm')).href;
+    const movie=pathToFileURL(path.resolve(require('./asset-base.cjs'),'./侧身急躁跑.webm')).href;
     await win.webContents.executeJavaScript(`(async()=>{
       document.body.classList.toggle('left',${left});
       const v=document.querySelector('video');v.src=${JSON.stringify(movie)};

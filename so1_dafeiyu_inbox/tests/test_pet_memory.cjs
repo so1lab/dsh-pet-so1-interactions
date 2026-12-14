@@ -68,15 +68,15 @@ async function main(){
       {name:'报价表.xlsx',path:'新项目/报价表.xlsx',added:'2026-11-27 09:00:00'}
     ],'上周收进去的报价表在哪',new Date(2026,10,27,12));
     assert.equal(match.length,1);assert.equal(match[0].path,'采购/报价表.xlsx');
-    assert.match((await ctx.fishDescribeTurn('fish','你最近播放过哪些动画？')).reply,/一脸嫌弃/);
+    assert.match((await ctx.fishDescribeTurn('fish','/趣味 你最近播放过哪些动画？')).reply,/一脸嫌弃/);
     const state=ctx.store.get('fish');
     state.actions=[
       {name:'啊呜吞件',dialogue:'task',scene:'收到投喂文件后播放吞下动作'},
       {name:'哈欠连天',dialogue:'react',scene:'大肥鱼自己犯困'},
       {name:'螃蟹走路',dialogue:'system',scene:'原生漫游'}
     ];
-    assert.match((await ctx.fishDescribeTurn('fish','你会哪些动作？')).reply,/3 个动作.*啊呜吞件.*哈欠连天/);
-    assert.match((await ctx.fishDescribeTurn('fish','还记得啊呜吞件吗？')).reply,/已安装的动作/);
+    assert.match((await ctx.fishDescribeTurn('fish','/趣味 你会哪些动作？')).reply,/3 个动作.*啊呜吞件.*哈欠连天/);
+    assert.match((await ctx.fishDescribeTurn('fish','/趣味 还记得啊呜吞件吗？')).reply,/已安装的动作/);
     assert(!ctx.fishActionContext('fish','给我看啊呜吞件').includes('啊呜吞件'));
     const {warehouseOverview}=require('../component/memory-search.cjs');
     const overview=warehouseOverview([{...match[0],folder:'采购'}]);
@@ -84,7 +84,7 @@ async function main(){
     state.notebook.at=Date.now();
     const finishLookup=async (question,kind,payload)=>{
       state.pending.clear();
-      const result=ctx.fishDescribeTurn('fish',question);
+      const result=ctx.fishDescribeTurn('fish','/趣味 '+question);
       await Promise.resolve();
       const [lookup]=state.pending.values();
       assert.equal(lookup.kind,kind);

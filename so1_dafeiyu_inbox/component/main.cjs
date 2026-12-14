@@ -10,7 +10,11 @@ module.exports = function startInbox(pets,host) {
   const settings = path.join(data, 'settings.json');
   let config = {};
   try { config = JSON.parse(fs.readFileSync(settings, 'utf8')); } catch {}
-  const save = () => fs.writeFileSync(settings, JSON.stringify(config));
+  const save = () => {fs.writeFileSync(settings+'.tmp',JSON.stringify(config));fs.renameSync(settings+'.tmp',settings);};
+  const {create,actionsFor,allows}=require('./interactions.cjs');
+  if(config.lifeEnabled===undefined)config.lifeEnabled=false;
+  const clips=fs.readdirSync(path.resolve(require('./asset-base.cjs'),'.')).filter(n=>n.endsWith('.webm')).map(n=>n.slice(0,-5)).sort((a,b)=>a.localeCompare(b,'zh-CN'));
+  const interactions=create(pets,config,save,clips);
   const life = require('./life.cjs')({pets,data,config,save,host,warehouse:()=>runWorker({action:'warehouse_memory'},root())});
   const docs=app.getPath('documents');
   const oldDefault=path.join(docs,'桌宠收纳箱');
@@ -57,7 +61,7 @@ module.exports = function startInbox(pets,host) {
       child.stdin.end(JSON.stringify(req));
     });
   }
-  const dialogue=require('./analyze.cjs').desktopDialogue(req=>runWorker(req,root()),host);
+  const dialogue=require('./analyze.cjs').desktopDialogue(req=>runWorker(req,root()),host,interactions.style);
   life.attachDesktop(require('./desktop-visit.cjs')({pets,life,config,save,dialogue}));
   const receipts=new WeakMap(), failures=new WeakMap(), walking=new WeakSet();
   const bites = new WeakMap(), mouthHolds = new WeakMap();
@@ -85,6 +89,7 @@ module.exports = function startInbox(pets,host) {
     ipcMain.on('inbox:chat-mischief',(event,text)=>{
       const pet=senderPet(event);
       if(!pet || pet!==pets.get('main'))return;
+      if(!allows(pet,'prank'))return;
       const reaction=classifyMischiefChat(text);
       if(reaction)tidy.fromChat(pet,reaction);
     });
@@ -92,7 +97,7 @@ module.exports = function startInbox(pets,host) {
     app.once('before-quit',stopQQDesktop);
   }
   require('./memory-panel.cjs')({life,senderPet,warehouse:()=>runWorker({action:'warehouse_memory'},root())});
-  require('./life-settings.cjs')({life,senderPet,pets,host});
+  require('./life-settings.cjs')({life,senderPet,pets,host,interactions});
   ipcMain.on('inbox:life-fact',(e,fact)=>{const pet=senderPet(e);if(pet)try{life.ingest(pet,fact);}catch(err){console.warn('[fish-life] 经历未能写盘',err.message);}});
   ipcMain.on('inbox:mouth-pose',(e,stage)=>{
     const pet=senderPet(e);
@@ -105,7 +110,7 @@ module.exports = function startInbox(pets,host) {
       mouthHolds.set(pet,()=>{clearTimeout(timeout);release();});
     }
     if(config.reduced)return;
-    const clip={ready:'啊呜等投喂',bite:'啊呜吞件',leave:'待机呼吸休闲'}[stage];
+    const clip=actionsFor(pet)[stage==='leave'?'idle':stage]?.clip;
     if(typeof clip!=='string')return;
     const playback = pet.webContents.executeJavaScript(
       '(' + mouthAnimation.toString() + ')(' + JSON.stringify(clip) + ',' + JSON.stringify(stage) + ')'
@@ -262,7 +267,7 @@ module.exports = function startInbox(pets,host) {
           if (bite && !delivering) {
             await bite;
             if (!pet.isDestroyed()) await pet.webContents.executeJavaScript(
-              "if(sprites[0]?.anim==='啊呜吞件') sprites[0].playOnce('待机呼吸休闲')"
+              "if(sprites[0]?.anim==="+JSON.stringify(actionsFor(pet).bite.clip)+") sprites[0].playOnce("+JSON.stringify(actionsFor(pet).idle.clip)+")"
             ).catch(()=>{});
           }
         } finally {

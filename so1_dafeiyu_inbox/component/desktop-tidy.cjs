@@ -1223,6 +1223,7 @@ module.exports=function setupTidy({data,life,pets,senderPet,host,busy,reduced}){
     const session=active;
     const panel=session?.panel?.window;
     if(!panel || panel.isDestroyed() || panel.webContents!==event.sender || event.senderFrame!==event.sender.mainFrame)return;
+    if(!['stop','undo'].includes(action) && !require('./interactions.cjs').allows(pet,action==='mischievous'?'prank':'tidy'))return;
     if(action==='stop')stop();
     if(action==='confirm' && session.mode!=='mischievous')void run(session).catch(failSession);
     if(action==='grouped' && (session.phase==='types' || (session.mode==='preview' && session.phase==='result')))
@@ -1242,6 +1243,7 @@ module.exports=function setupTidy({data,life,pets,senderPet,host,busy,reduced}){
   ipcMain.on('inbox:tidy', (event,action)=>{
     const pet=senderPet(event);
     if(!pet || process.platform!=='win32')return;
+    if(!['stop','undo'].includes(action) && !require('./interactions.cjs').allows(pet,action==='mischievous'?'prank':'tidy'))return;
     if(action==='stop')stop();
     if(['preview','undo','types','grouped','mischievous'].includes(action))
       void build(pet,action==='grouped'?'combined':action).catch(failSession);
@@ -1260,6 +1262,7 @@ module.exports=function setupTidy({data,life,pets,senderPet,host,busy,reduced}){
       void build(pet,'mischievous',null,null,reaction).catch(failSession);
     },
     fromQQ(pet,report){
+      if(!require('./interactions.cjs').allows(pet,'tidy'))return 'offline';
       if(!pet || pet.isDestroyed() || !pet.isVisible())return 'offline';
       if(busy(pet) || (active && !['result','types'].includes(active.phase)))return 'busy';
       let settled=false;

@@ -45,7 +45,7 @@ module.exports=async function* analyze(paths,root,worker,host,timeoutMs=6000){
   }
 };
 
-module.exports.desktopDialogue=function desktopDialogue(worker,host){
+module.exports.desktopDialogue=function desktopDialogue(worker,host,style=()=>""){
   let busy=false;
   return async (file,alive,petId)=>{
     if(busy || !alive())return null;
@@ -62,7 +62,7 @@ module.exports.desktopDialogue=function desktopDialogue(worker,host){
       if(!await unchanged() || !alive())return null;
       const response=await host('POST','/dsh-pet-7340/desktop-dialogue',JSON.stringify({
         name:file.name.slice(0,180),excerpt:typeof excerpt==='string'?excerpt.slice(0,900):'',
-        petId
+        petId,style:style(petId)||undefined
       }));
       if(!alive() || !await unchanged())return null;
       const reply=JSON.parse(response.body);

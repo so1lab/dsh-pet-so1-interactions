@@ -254,7 +254,13 @@ async function fishGenerateFromKnowledge(turn,input,generate){
   return {...result,text:result.text.trim()+'\n\n本轮查阅：\n'+[...new Set(references)].slice(0,4).join('\n')};
 }
 
-async function fishDescribeTurn(petId,question){
+// Only explicit interaction requests may read or write the plugin notebook.
+async function fishDescribeTurn(petId,input){
+  const match=typeof input==='string' && /^\/趣味\s+([\s\S]+)$/u.exec(input.trim());
+  if(!match)return {reply:null,context:''};
+  return fishInteractionTurn(petId,match[1]);
+}
+async function fishInteractionTurn(petId,question){
   fishObserveChat(petId);
   const saved=await fishMemoryTurn(petId,question);
   if(saved!==null)return {reply:saved};
