@@ -10,7 +10,7 @@ test('角色隔离、回退和重新加载',async()=>{
   const pets=new Map([['main',a],['cat',b]]);
   const api=create(pets,config,()=>{},['啊呜吞件','待机呼吸休闲']);
   await new Promise(setImmediate);
-  assert.equal(allows(a,'prank'),false);
+  assert.equal(allows(a,'prank'),true);assert.equal(allows(a,'chatPrank'),false);
   assert.equal(actionsFor(a).bite.clip,'啊呜吞件');
   assert.equal(actionsFor(b).bite.clip,'猫待机');
   api.update('cat',{flags:{drop:false},prompt:'温柔',mapping:{bite:'眨眼'}});

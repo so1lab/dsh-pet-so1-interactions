@@ -12,7 +12,10 @@ module.exports = function startInbox(pets,host) {
   try { config = JSON.parse(fs.readFileSync(settings, 'utf8')); } catch {}
   const save = () => {fs.writeFileSync(settings+'.tmp',JSON.stringify(config));fs.renameSync(settings+'.tmp',settings);};
   const {create,actionsFor,allows}=require('./interactions.cjs');
-  if(config.lifeEnabled===undefined)config.lifeEnabled=false;
+  // Apply only missing defaults. Explicit opt-outs survive upgrades.
+  config.lifeEnabled ??= true;
+  config.desktopObserve ??= true;
+  config.lifeAI ??= true;
   const clips=fs.readdirSync(path.resolve(require('./asset-base.cjs'),'.')).filter(n=>n.endsWith('.webm')).map(n=>n.slice(0,-5)).sort((a,b)=>a.localeCompare(b,'zh-CN'));
   const interactions=create(pets,config,save,clips);
   const life = require('./life.cjs')({pets,data,config,save,host,warehouse:()=>runWorker({action:'warehouse_memory'},root())});
@@ -89,7 +92,7 @@ module.exports = function startInbox(pets,host) {
     ipcMain.on('inbox:chat-mischief',(event,text)=>{
       const pet=senderPet(event);
       if(!pet || pet!==pets.get('main'))return;
-      if(!allows(pet,'prank'))return;
+      if(!allows(pet,'prank') || !allows(pet,'chatPrank'))return;
       const reaction=classifyMischiefChat(text);
       if(reaction)tidy.fromChat(pet,reaction);
     });

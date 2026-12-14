@@ -36,7 +36,7 @@ function installDesktopChatMischief(match){
       if(!event.isTrusted || event.key!=='Enter' || event.isComposing || composing || event.shiftKey ||
          event.repeat || event.keyCode===229 || input.disabled || performance.now()-endedAt<80)return;
       const text=input.value.trim();
-      if(window.fishFeatures?.prank!==true || !match(text))return;
+      if(window.fishFeatures?.prank!==true || window.fishFeatures.chatPrank!==true || !match(text))return;
       // This is an explicit local action. Consume the submit before the
       // normal chat handler starts a model request, then release the chat UI.
       event.preventDefault();

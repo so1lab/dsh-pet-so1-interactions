@@ -137,6 +137,7 @@
     try{
       const data=await api();
       $('scope').textContent=(data.classic?'大肥鱼经典版':'通用桌宠版')+' · '+data.clips.length+' 个可选动作';
+      const syncPrank=()=>{panel.ownerDocument.querySelector('[data-feature=chatPrank]').disabled=!document.querySelector('[data-feature=prank]').checked;};
       for(const el of flags){
         const key=el.dataset.feature;
         el.checked=data.flags[key];el.disabled=false;
@@ -144,9 +145,10 @@
           el.disabled=true;
           try{const saved=await api({flags:{[key]:el.checked}});el.checked=saved.flags[key];$('gameStatus').textContent='已保存。进行中的任务可继续停止或撤销。';}
           catch{el.checked=!el.checked;$('gameStatus').textContent='保存失败，请重试。';}
-          finally{el.disabled=false;}
+          finally{el.disabled=false;syncPrank();}
         };
       }
+      syncPrank();
       for(const [key,[name]] of Object.entries(data.roles)){
         const label=document.createElement('label'),select=document.createElement('select'),play=document.createElement('button');
         label.textContent=name;select.setAttribute('aria-label',name);

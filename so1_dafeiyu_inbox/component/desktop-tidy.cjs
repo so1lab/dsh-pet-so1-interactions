@@ -1223,7 +1223,7 @@ module.exports=function setupTidy({data,life,pets,senderPet,host,busy,reduced}){
     const session=active;
     const panel=session?.panel?.window;
     if(!panel || panel.isDestroyed() || panel.webContents!==event.sender || event.senderFrame!==event.sender.mainFrame)return;
-    if(!['stop','undo'].includes(action) && !require('./interactions.cjs').allows(pet,action==='mischievous'?'prank':'tidy'))return;
+    if(['confirm','grouped'].includes(action) && !require('./interactions.cjs').allows(session.pet,'tidy'))return;
     if(action==='stop')stop();
     if(action==='confirm' && session.mode!=='mischievous')void run(session).catch(failSession);
     if(action==='grouped' && (session.phase==='types' || (session.mode==='preview' && session.phase==='result')))

@@ -9,7 +9,7 @@ const roles={
 const kinds={bite:'receive',walk:'walk',place:'place',celebrate:'celebrate',desktopDiscover:'discover_file',
   desktopWalk:'approach_file',desktopPeek:'peek_file',desktopReaction:'disdain_file',desktopPush:'push_icon',
   desktopSweep:'sweep_icon',desktopScan:'scan_icons',magic:'magic',qqReply:'qq_reply'};
-const features={drop:true,tidy:true,prank:false,qq:true,doubleClick:true};
+const features={drop:true,tidy:true,prank:true,chatPrank:false,qq:true,doubleClick:true};
 const sessions=new WeakMap();
 const actionsFor=pet=>sessions.get(pet)?.actions || defaults;
 const allows=(pet,key)=>sessions.get(pet)?.flags?.[key] ?? features[key];

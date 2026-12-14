@@ -436,7 +436,7 @@ test('the chat trigger consumes only a trusted, explicit desktop command',()=>{
   let closed=0,prevented=0,intercepted=0,now=100;
   const input={value:'小胖子 快别闲着了 快给我整理桌面!',addEventListener(name,cb){handlers.set(name,cb);}};
   const context={S:{mountChatDialog(){return {el:{querySelector:()=>input},close(){closed++;}};}},
-    window:{fishFeatures:{prank:true},postMessage:message=>sent.push(message.text)},performance:{now:()=>now}};
+    window:{fishFeatures:{prank:true,chatPrank:true},postMessage:message=>sent.push(message.text)},performance:{now:()=>now}};
   vm.runInNewContext('('+installDesktopChatMischief.toString()+')('+classifyMischiefChat.toString()+')',context);
   context.S.mountChatDialog({surface:'web',petId:'main'});
   assert.equal(handlers.size,0);
