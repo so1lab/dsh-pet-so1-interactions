@@ -123,6 +123,7 @@
     {"name":"螃蟹走路-送件循环","source":"extension","bindings":["inbox"],"dialogue":"task","scene":"送件和回程位移配套"},
     {"name":"普通小跑-桌面靠近循环","source":"extension","bindings":["inbox"],"dialogue":"task","scene":"发现文件后靠近图标的步态"},
     {"name":"发现有文件","source":"extension","bindings":["inbox"],"dialogue":"task","scene":"新增桌面文件已被发现"},
+    {"name":"歪头偷看","source":"extension","bindings":["inbox"],"dialogue":"task","scene":"游戏模式下从屏幕边缘悄悄探头，发现被注意后缩回"},
     {"name":"偷偷看文件","source":"extension","bindings":["inbox"],"dialogue":"task","scene":"到文件图标旁后蹲下观察"},
     {"name":"小小魔法-开合","source":"extension","bindings":["inbox"],"dialogue":"task","scene":"文件夹真实打开或关闭前配套施法"},
     {"name":"轻轻丢文件-交接","source":"extension","bindings":["inbox"],"dialogue":"task","scene":"到目标文件夹旁播放投放演出"},

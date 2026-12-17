@@ -1245,6 +1245,7 @@ module.exports=function setupTidy({data,life,pets,senderPet,host,busy,reduced}){
     if(!pet || process.platform!=='win32')return;
     if(!['stop','undo'].includes(action) && !require('./interactions.cjs').allows(pet,action==='mischievous'?'prank':'tidy'))return;
     if(action==='stop')stop();
+    if(busy(pet))return;
     if(['preview','undo','types','grouped','mischievous'].includes(action))
       void build(pet,action==='grouped'?'combined':action).catch(failSession);
   });
@@ -1252,6 +1253,7 @@ module.exports=function setupTidy({data,life,pets,senderPet,host,busy,reduced}){
   for(const pet of pets.values())pet.webContents.on('did-finish-load',updateMenu);
   updateMenu();
   return {
+    running:pet=>active?.pet===pet && !['result','types'].includes(active.phase),
     interrupt(pet){if(active && active.phase!=='result' && (!pet || active.pet===pet))stop();},
     fromChat(pet,reaction){
       if(!pet || pet.isDestroyed() || !pet.isVisible())return;

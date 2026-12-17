@@ -85,8 +85,10 @@ module.exports = function startInbox(pets,host) {
   const senderPet=e=>[...pets.values()].find(p=>!p.isDestroyed() && p.webContents===e.sender && e.senderFrame===e.sender.mainFrame);
   const showRecommendation=require('./feed.cjs')(pets,process.platform==='win32');
   ipcMain.on('inbox:feed-recommendation',e=>{if(senderPet(e))showRecommendation();});
+  const occupied=pet=>pending>0 || walking.has(pet) || mouthHolds.has(pet);
+  const game=require('./game-mode.cjs')({life,senderPet,busy:pet=>occupied(pet)||tidy.running(pet)});
   const tidy=require('./desktop-tidy.cjs')({data,life,pets,senderPet,host,
-    busy:pet=>pending>0 || walking.has(pet) || mouthHolds.has(pet),reduced:()=>config.reduced===true});
+    busy:pet=>occupied(pet)||game.active(pet),reduced:()=>config.reduced===true});
   if(process.platform==='win32'){
     const {classifyMischiefChat}=require('./desktop-chat-mischief.cjs');
     ipcMain.on('inbox:chat-mischief',(event,text)=>{
