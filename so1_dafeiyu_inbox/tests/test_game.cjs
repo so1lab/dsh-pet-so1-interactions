@@ -54,3 +54,32 @@ test('first peek after 1.5s, then normal random interval',()=>{
     assert.equal(tick(next,false,false),'peek');
   }
 });
+
+test('caught at the face, holding reveals once, leaving dismisses',()=>{
+  for(const stay of [false,true]){
+    const tick=rhythm(0,()=>0,2920);
+    assert.equal(tick(1500,false,false),'peek');
+    assert.equal(tick(2000,false,true,false,true),'peek');
+    assert.equal(tick(2080,false,true,false,true),'caught');
+    assert.equal(tick(2600,stay,stay),'caught');
+    assert.equal(tick(2640,stay,stay),stay?'open':'hidden');
+    assert.equal(tick(3000,stay,stay),stay?'open':'hidden');
+  }
+});
+test('brief pass during a peek does not interrupt it',()=>{
+  const tick=rhythm(0,()=>0,2920);
+  tick(1500,false,false);
+  tick(1800,true,true);
+  assert.equal(tick(1840,false,false),'peek');
+  assert.equal(tick(4420,false,false),'hidden');
+});
+
+test('quick peek retracts early without changing the later interval',()=>{
+  const {peekVariant}=require('../component/game-core.cjs');
+  assert.deepEqual([0,.55,.75,.9].map(n=>peekVariant(n).name),['normal','shy','curious','quick']);
+  const tick=rhythm(0,()=>0,2920,()=>peekVariant(.97));
+  assert.equal(tick(1500,false,false),'peek');
+  assert.equal(tick(2820,false,false),'hidden');
+  assert.equal(tick(92819,false,false),'hidden');
+  assert.equal(tick(92820,false,false),'peek');
+});

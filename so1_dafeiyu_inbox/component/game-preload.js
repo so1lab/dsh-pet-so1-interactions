@@ -25,7 +25,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   const send=(action)=>ipc.send('inbox:game-dock',action);
   ipc.on('game:init',(_,data)=>{
     body.classList.toggle('left',data.left);
-    body.classList.add('arrival');
+    body.classList.add('approach');
     document.querySelector('#rail').style.height=data.height+'px';
     document.querySelector('#fish').style.width=data.width+'px';
     video.dataset.classic=String(data.classic);
@@ -40,16 +40,45 @@ window.addEventListener('DOMContentLoaded',()=>{
     classicLift=data.classicLift;
     if(data.liftSrc)lift.src=data.liftSrc;
   });
-  ipc.on('game:phase',(_,phase)=>{
+  const rail=document.querySelector('#rail'),fish=document.querySelector('#fish');
+  let leanTimer;
+  ipc.on('game:phase',(_,phase,variant)=>{
+    clearTimeout(leanTimer);
+    const caught=body.classList.contains('caught');
+    if(phase==='caught'){
+      if(body.classList.contains('peeking') && peek.duration>3.7){
+        peek.currentTime=3.49;void peek.play().catch(stopPeek);
+      }
+      body.classList.replace('peek','caught');
+      return;
+    }
+    if(caught){
+      // Reset the underlying transform out of view before opening again.
+      fish.style.transition='none';body.classList.remove('caught');stopPeek();
+      void fish.offsetWidth;fish.style.transition='';
+    }
+    if(phase==='peek' || phase==='open' || phase==='arrival'){
+      document.querySelector('#flare').getAnimations().forEach(a=>{a.currentTime=0;a.play();});
+    }
+    if(phase==='arrival'){
+      rail.animate([{scale:'1 1'},{scale:'1.6 1.12'},{scale:'.8 .85'},{scale:'1 1'}],{duration:680});
+    }
     if(phase==='hidden' && body.classList.contains('peeking')){
       cleanup=setTimeout(()=>{stopPeek();if(!peek.error)peek.currentTime=.68;},510);
     }else stopPeek();
-    body.classList.remove('arrival','open','peek','hidden');
+    body.classList.remove('approach','arrival','open','peek','hidden');
     body.classList.add(phase);
+    if(phase==='open' && video.dataset.classic==='true' && video.duration>3)video.currentTime=2.35;
     if(phase==='hidden')setTimeout(()=>{if(body.classList.contains('hidden'))video.pause();},520);
     else {
+      if(phase==='peek'){
+        const depth={normal:41,shy:50,curious:46,quick:47}[variant] || 41;
+        body.style.setProperty('--depth',depth+'vw');
+        if(variant==='curious')leanTimer=setTimeout(()=>body.style.setProperty('--depth','35vw'),1150);
+      }
       if(phase==='peek' && peek.readyState>=2 && !peek.error){
-        if(Math.abs(peek.currentTime-.68)>.06)peek.currentTime=.68;
+        const start=variant==='quick'?2.28:.68;
+        if(Math.abs(peek.currentTime-start)>.06)peek.currentTime=start;
         body.classList.add('peeking');
         void peek.play().catch(stopPeek);
         return;

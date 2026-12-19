@@ -2,7 +2,7 @@
 const {app,BrowserWindow,ipcMain,screen}=require('electron');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
-const {layout,rhythm,dragTarget}=require('./game-core.cjs');
+const {layout,rhythm,dragTarget,peekVariant}=require('./game-core.cjs');
 const {actionsFor}=require('./interactions.cjs');
 const {geometry,evaluate,travel,strideFor}=require('./archive.cjs').motion;
 
@@ -60,7 +60,7 @@ module.exports=function installGame({life,senderPet,busy}){
     const finish=async pull=>{
       if(done)return;
       done=true;
-      clearTimeout(deadline);clearInterval(interval);
+      clearTimeout(deadline);clearTimeout(interval);
       ipcMain.off('inbox:game-dock',onDock);
       for(const name of ['display-added','display-removed','display-metrics-changed'])screen.off(name,ended);
       if(!pet.isDestroyed())pet.webContents.off('did-start-loading',ended);
@@ -80,9 +80,9 @@ module.exports=function installGame({life,senderPet,busy}){
               const video=document.querySelector('#lift');
               video.pause();
               const dy=video.getBoundingClientRect().height*.075;
-              return video.animate([{transform:'translateY(0)'},{transform:'translateY('+dy+'px)'}],
-                {duration:105,easing:'ease-in',fill:'forwards'}).finished.then(()=>true);
-            }).catch(()=>{}),new Promise(r=>setTimeout(r,145))]);
+              return video.animate([{transform:'translateY(0)'},{transform:'translateY('+(dy+2)+'px) scale(1.025,.975)',offset:.74},{transform:'translateY('+dy+'px)'}],
+                {duration:125,easing:'ease-in',fill:'forwards'}).finished.then(()=>true);
+            }).catch(()=>{}),new Promise(r=>setTimeout(r,180))]);
           }
           await Promise.race([evaluate(pet,reset,id,home,idle,dx,dy),new Promise(r=>setTimeout(r,650))]);
         }
@@ -101,23 +101,35 @@ module.exports=function installGame({life,senderPet,busy}){
     const enter=()=>{
       if(done || hidden || !ready || !arrived)return;
       clearTimeout(deadline);
-      const tick=rhythm(Date.now(),Math.random,home.classic?2920:2100);
-      dock.showInactive();hidden=true;pet.hide();
+      let first=true;
+      const tick=rhythm(Date.now(),Math.random,home.classic?2920:2100,()=>{
+        const variant=peekVariant(first || !home.classic?0:Math.random());
+        first=false;
+        return variant;
+      });
+      dock.webContents.send('game:phase','arrival');
+      hidden=true;pet.hide();
       setTimeout(()=>{if(!done) dock.webContents.send('game:phase','hidden');},100);
-      interval=setInterval(()=>{
+      let openedAt=0;
+      const poll=()=>{
         if(done || dock.isDestroyed() || pet.isDestroyed())return ended();
         const p=screen.getCursorScreenPoint(),now=Date.now();
-        const distance=Math.abs(p.x-plan.edge),offset=Math.abs(p.y-plan.cy);
-        const near=distance<=16 && offset<=plan.half;
-        const inside=distance<plan.bounds.width && offset<plan.bounds.height/2;
+        const distance=(p.x-plan.edge)*(plan.left?1:-1),offset=Math.abs(p.y-plan.cy);
+        const near=distance>=0 && distance<=16 && offset<=plan.half;
+        const inside=distance>=0 && distance<plan.bounds.width && offset<plan.bounds.height/2;
         const dragging=!!drag;
-        const next=tick(now,near,inside,dragging);
-        if(next!==phase){phase=next;dock.webContents.send('game:phase',phase);}
+        const face=inside && distance<plan.bounds.width*.38 && offset<plan.half*.85;
+        const next=tick(now,near,inside,dragging,face);
+        if(next==='open' && phase!=='open')openedAt=now;
+        if(next!==phase){phase=next;dock.webContents.send('game:phase',phase,tick.variant);}
         // The rail and spontaneous peeks never consume game clicks.
         const hit=inside && distance>=plan.bounds.width*.12 && distance<=plan.bounds.width*.88;
-        const pass=phase!=='open' || (!hit && !dragging);
+        const pass=phase!=='open' || (!dragging && (!hit || now-openedAt<230));
         if(pass!==ignore){ignore=pass;dock.setIgnoreMouseEvents(pass);}
-      },50);
+        // Pointer events drive dragging. Poll slowly when far from the resting edge.
+        interval=setTimeout(poll,phase==='hidden' && !inside && !near?110:32);
+      };
+      poll();
     };
     function onDock(e,action,point){
       if(done || !dock || dock.isDestroyed() || e.sender!==dock.webContents || e.senderFrame!==e.sender.mainFrame)return;
@@ -194,7 +206,15 @@ module.exports=function installGame({life,senderPet,busy}){
         ?pathToFileURL(path.join(require('./asset-base.cjs'),home.lift+'.webm')).href:home.liftUrl;
       const peekSrc=home.classic?pathToFileURL(path.join(require('./asset-base.cjs'),'歪头偷看.webm')).href:null;
       dock.webContents.send('game:init',{src,liftSrc,peekSrc,classicLift:home.classic && home.lift==='被鼠标拖拽悬空反馈',classic:home.classic && idle==='待机呼吸休闲',left:plan.left,height:plan.half*2,width:home.size*g.z});
+      // Illuminate the destination before the pet arrives. The dock is still click-through.
+      dock.showInactive();
       const dx=plan.target-g.x;
+      if(home.classic && Math.abs(dx)>140){
+        const lines=['行吧，不挡你五杀。','打完记得来接我。','我去旁边偷偷看。'];
+        void evaluate(pet,function(line){
+          sprites[0]?.showWhisper?.(line,undefined,undefined,1450,false);
+        },lines[Math.floor(Math.random()*lines.length)]).catch(()=>{});
+      }
       await evaluate(pet,travel,dx/g.z,0,dx<0?'left':'right',walk,strideFor(g,walk)/g.z);
       if(done)return;
       g=await geometry(pet);
