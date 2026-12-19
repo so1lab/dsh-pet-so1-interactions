@@ -63,9 +63,11 @@
 
 为 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 增加丰富的桌面趣味交互能力。让桌宠能够感知鼠标、文件、窗口和消息，通过动作、表情、语言与真实桌面产生互动。保留原有角色与性格设置，支持用户自由搭配玩法和动作。
 
-**[下载 Windows 测试版 ZIP](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.0.0-beta.4/dsh-pet-so1-interactions-2.0.0-beta.4-windows.zip)**　·　**[三步安装](START_HERE.md)**　·　[复制给智能体](#交给智能体安装)　·　[完整手册](so1_dafeiyu_inbox/README.md)　·　[可选 QQ 联动](#接入-qq-私聊和群聊)
+**[下载 Windows 测试版 ZIP](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.0.0-beta.5/dsh-pet-so1-interactions-2.0.0-beta.5-windows.zip)**　·　**[三步安装](START_HERE.md)**　·　[复制给智能体](#交给智能体安装)　·　[完整手册](so1_dafeiyu_inbox/README.md)　·　[可选 QQ 联动](#接入-qq-私聊和群聊)
 
-`2.0.0-beta.4`　｜　Windows 桌面版 DeepSeek Harness (DSH)　｜　dsh-pet **0.4.14**　｜　Python **3.10+**
+`2.0.0-beta.5`　｜　Windows 桌面版 DeepSeek Harness (DSH)　｜　dsh-pet **0.4.14**　｜　Python **3.10+**
+
+[本版修复](https://github.com/so1lab/dsh-pet-so1-interactions/releases/tag/v2.0.0-beta.5)　桌宠启动时会等角色加载完成再读取动作，解决交互设置一直显示「角色暂未就绪」的问题。
 
 | 你在桌面上做什么 | 桌宠怎么回应 |
 | --- | --- |
@@ -96,7 +98,7 @@
 
 ```text
 请给我已有的 dsh-pet 安装 dsh-pet-so1-interactions 基础趣味交互。
-按 https://github.com/so1lab/dsh-pet-so1-interactions/blob/v2.0.0-beta.4/START_HERE.md 下载对应的 Windows ZIP 并核对 SHA256。
+按 https://github.com/so1lab/dsh-pet-so1-interactions/blob/v2.0.0-beta.5/START_HERE.md 下载对应的 Windows ZIP 并核对 SHA256。
 先检查 Windows、Python 3.10+、DSH 的实际 profile 和 dsh-pet 0.4.14。完整解压，在 so1_dafeiyu_inbox 运行 install.py --check，必要时指定实际插件路径。版本、路径或接入点不匹配就停止并告诉我原因。
 保留角色、聊天、设置、仓库与记忆，不配置 QQ，不投放或回收真实文件。
 请先提醒我保存工作。若退出 DSH 会中断本次对话，先告诉我在哪里双击 setup.cmd 完成剩余步骤。否则等 DSH 和桌宠完全退出后，用同一路径执行 install.py --install 并重启 DSH。

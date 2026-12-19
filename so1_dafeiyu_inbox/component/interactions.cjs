@@ -63,10 +63,18 @@ function create(pets,config,save,installed){
     void pet.webContents.executeJavaScript('window.fishFeatures='+JSON.stringify(options)+';void 0').catch(()=>{});
   }
   for(const [id,pet] of pets){
+    let generation=0;
     const load=async()=>{
+      const current=++generation;
       try{
-        const info=await pet.webContents.executeJavaScript('('+function(){
-          const s=sprites[0],names=new Set();
+        const info=await pet.webContents.executeJavaScript('('+async function(){
+          // did-finish-load 只表示页面已加载。宿主还要异步读取配置，失败会在 5 秒后重试。
+          const sprite=()=>typeof sprites==='undefined'?null:sprites[0];
+          for(let i=0;i<120 && !sprite()?.animations;i++){
+            await new Promise(resolve=>setTimeout(resolve,100));
+          }
+          const s=sprite(),names=new Set();
+          if(!s?.animations)return null;
           function collect(v){
             if(typeof v==='string' && v && !/[\\/:]/.test(v))names.add(v);
             else if(Array.isArray(v))v.forEach(collect);
@@ -75,10 +83,13 @@ function create(pets,config,save,installed){
           collect(s.animations);
           return {classic:s.assetRoot==='main',idle:s.animations.idle?.[0],clips:[...names]};
         }.toString()+')()');
-        if(pet.isDestroyed())return;
+        if(current!==generation || pet.isDestroyed())return;
+        if(!info)throw Error('等待桌宠角色加载超时');
         sessions.set(pet,{...info,clips:info.classic?installed:info.clips});
         sync(id);
-      }catch(error){console.warn('[fun] 动作列表暂不可用',error.message);}
+      }catch(error){
+        if(current===generation && !pet.isDestroyed())console.warn('[fun] 动作列表暂不可用',error.message);
+      }
     };
     pet.webContents.on('did-finish-load',load);
     if(!pet.webContents.isLoadingMainFrame())void load();

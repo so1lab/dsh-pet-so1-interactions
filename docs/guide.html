@@ -10,16 +10,16 @@
 <section class="hero"><img src="game-mode/peek.png" alt="躲在屏幕边缘探头的大肥鱼"><small>Windows · dsh-pet 非官方扩展</small><h1>她躲起来了。<span>又偷偷探头。</span></h1>
 <p>让你的桌宠真正参与桌面上发生的事情。摸摸头、招招手，或把一个窗口挪到她身旁，看她歪头探一眼。</p></section>
 <section><div class="row"><h2>先装基础玩法</h2><span class="tag">无需接 QQ</span></div>
-<p>准备好 Windows 桌面版 DSH、已显示在桌面的 <a href="https://github.com/PC2005-cloud/dsh-pet">dsh-pet</a> 和 Python 3.10+。本页对应扩展 2.0.0-beta.4，测试宿主为 dsh-pet 0.4.14。</p>
+<p>准备好 Windows 桌面版 DSH、已显示在桌面的 <a href="https://github.com/PC2005-cloud/dsh-pet">dsh-pet</a> 和 Python 3.10+。本页对应扩展 2.0.0-beta.5，测试宿主为 dsh-pet 0.4.14。</p>
 <p class="note">安装会改动宿主接入文件。新装默认开启桌面观察和阶段规划，近期文件名可能进入模型请求，可在「交互设置」中关闭。请先看<a href="https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/README.md#数据与隐私">数据说明及卸载方法</a>。</p>
 <p>从旧视频来的朋友，<a href="https://github.com/so1lab/so1_dafeiyu">so1_dafeiyu</a> 就是这款扩展。安装文件夹仍叫 <code>so1_dafeiyu_inbox</code>，已有版本可直接升级。</p>
-<ol><li>完整解压 <a href="https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.0.0-beta.4/dsh-pet-so1-interactions-2.0.0-beta.4-windows.zip">Windows 版 ZIP</a>，进入 <code>so1_dafeiyu_inbox</code>。</li><li>保存工作并完全退出 DSH 和桌宠，双击 <b>setup.cmd</b>。核对预检结果，输入 <b>Y</b> 并回车。</li><li>重启 DSH 应用，右键桌宠，打开「趣味交互 → 游戏模式」。</li></ol>
-<details id="instruction"><summary>让智能体帮忙，先看要发送的内容</summary><div id="prompt">请给我已有的 dsh-pet 安装 dsh-pet-so1-interactions 基础趣味交互。<br>按 https://github.com/so1lab/dsh-pet-so1-interactions/blob/v2.0.0-beta.4/START_HERE.md 下载对应的 Windows ZIP 并核对 SHA256。<br>先检查 Windows、Python 3.10+、DSH 的实际 profile 和 dsh-pet 0.4.14。完整解压，在 so1_dafeiyu_inbox 运行 install.py --check，必要时指定实际插件路径。版本、路径或接入点不匹配就停止并告诉我原因。<br>保留角色、聊天、设置、仓库与记忆，不配置 QQ，不投放或回收真实文件。<br>请先提醒我保存工作。若退出 DSH 会中断本次对话，先告诉我在哪里双击 setup.cmd 完成剩余步骤。否则等 DSH 和桌宠完全退出后，用同一路径执行 install.py --install 并重启 DSH。<br>核对右键「趣味交互 → 游戏模式」能否进入和退出。请分开报告安装结果与实际验证过的操作。</div></details>
+<ol><li>完整解压 <a href="https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.0.0-beta.5/dsh-pet-so1-interactions-2.0.0-beta.5-windows.zip">Windows 版 ZIP</a>，进入 <code>so1_dafeiyu_inbox</code>。</li><li>保存工作并完全退出 DSH 和桌宠，双击 <b>setup.cmd</b>。核对预检结果，输入 <b>Y</b> 并回车。</li><li>重启 DSH 应用，右键桌宠，打开「趣味交互 → 游戏模式」。</li></ol>
+<details id="instruction"><summary>让智能体帮忙，先看要发送的内容</summary><div id="prompt">请给我已有的 dsh-pet 安装 dsh-pet-so1-interactions 基础趣味交互。<br>按 https://github.com/so1lab/dsh-pet-so1-interactions/blob/v2.0.0-beta.5/START_HERE.md 下载对应的 Windows ZIP 并核对 SHA256。<br>先检查 Windows、Python 3.10+、DSH 的实际 profile 和 dsh-pet 0.4.14。完整解压，在 so1_dafeiyu_inbox 运行 install.py --check，必要时指定实际插件路径。版本、路径或接入点不匹配就停止并告诉我原因。<br>保留角色、聊天、设置、仓库与记忆，不配置 QQ，不投放或回收真实文件。<br>请先提醒我保存工作。若退出 DSH 会中断本次对话，先告诉我在哪里双击 setup.cmd 完成剩余步骤。否则等 DSH 和桌宠完全退出后，用同一路径执行 install.py --install 并重启 DSH。<br>核对右键「趣味交互 → 游戏模式」能否进入和退出。请分开报告安装结果与实际验证过的操作。</div></details>
 <div class="row"><button id="copy" type="button">复制安装提示词</button><span class="note" id="message" role="status">复制后发给能操作这台电脑的智能体。按钮本身不会安装。</span></div>
 <details><summary>只想先检查，或使用了其他安装位置</summary>
 <p>在解压的 so1_dafeiyu_inbox 文件夹中打开 PowerShell，运行只读预检。</p>
 <pre>python -X utf8 .\install.py --check</pre>
-<p>版本不匹配时请停止。自定义路径、备份和卸载步骤见<a href="https://github.com/so1lab/dsh-pet-so1-interactions/blob/v2.0.0-beta.4/so1_dafeiyu_inbox/README.md#安装">使用手册</a>。更新桌宠后请重新检查。</p></details></section>
+<p>版本不匹配时请停止。自定义路径、备份和卸载步骤见<a href="https://github.com/so1lab/dsh-pet-so1-interactions/blob/v2.0.0-beta.5/so1_dafeiyu_inbox/README.md#安装">使用手册</a>。更新桌宠后请重新检查。</p></details></section>
 <section><h2>装好后，先和她玩一次躲猫猫</h2>
 <div class="grid"><div><h3><b>01</b> 让她躲起来</h3><p>右键桌宠，选「趣味交互 → 游戏模式」。若已固定位置，先解锁。</p></div><div><h3><b>02</b> 先别碰鼠标</h3><p>等她藏好，约 1.5 秒后，看看蓝光旁边的小脑袋。自定义角色动作可能不同。</p></div><div><h3><b>03</b> 揪回来</h3><p>靠近蓝光，按住她拖出来。也可以点「揪出来」让她回到原位。</p></div></div>
 <p><b>试试摸头</b>　回到桌面后，不按键，在她头顶左右轻揉。想换动作和台词，右键打开「趣味交互 → 交互设置 → 鼠标与窗口」。</p>

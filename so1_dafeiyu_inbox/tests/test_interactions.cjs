@@ -6,6 +6,33 @@ const pet=classic=>({isDestroyed:()=>false,webContents:{
   on(){},send(){},isLoadingMainFrame:()=>false,
   executeJavaScript:async()=>({classic,clips:['猫待机','眨眼'],idle:'猫待机'})
 }});
+test('页面加载后等待角色异步就绪，首次配置重试后仍能读到动作和偏好',async()=>{
+  const p=pet(true),window={};
+  let attempts=0;
+  const context=vm.createContext({window,sprites:[],setTimeout(fn){
+    if(++attempts===53)context.sprites.push({assetRoot:'main',animations:{idle:['待机']}});
+    fn();
+  }});
+  p.webContents.executeJavaScript=async code=>vm.runInContext(code,context);
+  const api=create(new Map([['main',p]]),{interactionProfiles:{main:{flags:{qq:false}}}},()=>{},['待机','歪头偷看']);
+  await new Promise(setImmediate);
+  assert.equal(attempts,53);
+  assert.equal(api.update('main').resolved.windowPeek,'歪头偷看');
+  assert.equal(window.fishFeatures.qq,false);
+});
+test('窗口重载时忽略旧页面迟到的动作列表',async()=>{
+  const p=pet(false);
+  let load,finish;
+  const first=new Promise(resolve=>{finish=resolve});
+  p.webContents.on=(_,handler)=>{load=handler};
+  p.webContents.executeJavaScript=()=>first;
+  const api=create(new Map([['cat',p]]),{},()=>{},['旧版待机']);
+  p.webContents.executeJavaScript=pet(false).webContents.executeJavaScript;
+  await load();
+  finish({classic:true,idle:'旧版待机'});
+  await new Promise(setImmediate);
+  assert.deepEqual(api.update('cat').clips,['猫待机','眨眼']);
+});
 test('角色隔离、回退和重新加载',async()=>{
   const a=pet(true),b=pet(false),config={};
   const pets=new Map([['main',a],['cat',b]]);
