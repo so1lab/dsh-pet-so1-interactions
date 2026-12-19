@@ -1,6 +1,9 @@
 """用兼容入口夹具验证接入、重复升级、聊天上下文和完整卸载，不修改真实桌宠。"""
 from pathlib import Path
+import hashlib
 import json
+import os
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -11,6 +14,7 @@ with tempfile.TemporaryDirectory() as tmp:
     helper = root / "runtime/electron-helper"
     (helper / "sprite").mkdir(parents=True)
     (root / "lib").mkdir()
+    (root / "package.json").write_text(json.dumps({"name": "dsh-pet", "version": "0.4.14"}), encoding="utf-8")
     files = {
         root / "lib/index.js": '''async function handleDesktopRoutes(deps, input) { return null; }
 const {readFileSync,writeFileSync,renameSync,mkdirSync,unlinkSync}=require('node:fs');
@@ -43,13 +47,98 @@ module.exports={chat,handleDesktopRoutes,calls:()=>calls};
     for p, text in files.items():
         p.write_bytes(text.encode())
 
+    # 预检不能写入目录；新装、拒绝、已安装、可升级的输出要可区分。
+    def invoke(*args, answer="", expected=0):
+        proc = subprocess.run([sys.executable, "-X", "utf8", str(source / "install.py"), *args],
+                              capture_output=True, input=answer, text=True, encoding="utf-8")
+        assert proc.returncode == expected, (proc.stdout, proc.stderr)
+        return proc.stdout + proc.stderr
+
+    def snapshot():
+        return {p: (p.stat().st_mtime_ns, hashlib.sha256(p.read_bytes()).digest() if p.is_file() else None)
+                for p in root.parent.rglob("*")}
+
+    before = snapshot()
+    assert "未安装" in invoke(root, "--check")
+    assert "取消" in invoke(root, "--interactive", answer="n\n")
+    assert before == snapshot()
+    pkg = root / "package.json"
+    original = pkg.read_bytes()
+    pkg.write_text('{"name":"dsh-pet","version":"0.4.15"}', encoding="utf-8")
+    before = snapshot()
+    assert "0.4.15" in invoke(root, "--install", expected=1)
+    assert before == snapshot()
+    pkg.write_bytes(original)
+    controls = helper / "sprite/input.js"
+    controls.write_bytes(b"unsupported")
+    before = snapshot()
+    assert "入口" in invoke(root, expected=1)
+    assert before == snapshot()
+    controls.write_bytes(files[controls].encode())
+
+    # 中途发现宿主被另一进程改动时，既要恢复本轮写入，也要保留外部变更。
+    save_changes = runpy.run_path(str(source / "install.py"))["save_changes"]
+    newly_added = root / "added"
+    interrupted = [(controls, controls.read_bytes(), b"patched"), (newly_added, None, b"data"),
+                   (pkg, b"outdated-inventory", b"replacement")]
+    try:
+        save_changes(interrupted, None, {})
+    except ValueError as exc:
+        assert "文件发生变化" in str(exc)
+    else:
+        raise AssertionError("检测到并发修改时应停止写入")
+    assert controls.read_bytes() == files[controls].encode()
+    assert not newly_added.exists() and pkg.read_bytes() == original
+
+    # 模拟默认路径，确保双击入口在包含中文与空格的目录也能工作。
+    if os.name == "nt":
+        import shutil
+        home = root.parent / "中文 测试"
+        default = home / ".dsh/profiles/desktop/node_modules/dsh-pet"
+        shutil.copytree(root, default)
+        unpacked = home / "大肥鱼 安装包"
+        unpacked.mkdir()
+        for name in ("setup.cmd", "install.py"):
+            shutil.copy2(source / name, unpacked / name)
+        for name in ("component", "assets"):
+            shutil.copytree(source / name, unpacked / name)
+        env = dict(os.environ, USERPROFILE=str(home))
+        def batch(answer):
+            proc = subprocess.run(["cmd.exe", "/d", "/c", str(unpacked / "setup.cmd")],
+                                  input=answer.encode(), capture_output=True, env=env)
+            assert proc.returncode == 0, (proc.stdout, proc.stderr)
+            return proc.stdout.decode("utf-8", errors="replace")
+        assert "取消" in batch("N\n\n")
+        assert not (default / "runtime/electron-helper/dsh-pet-inbox-v2").exists()
+        assert "已就绪" in batch("Y\n\n")
+        assert (default / "runtime/electron-helper/dsh-pet-inbox-v2/main.cjs").is_file()
+        assert "已安装" in batch("\n")
+
     def install(*args):
-        proc = subprocess.run([sys.executable, str(source / "install.py"), str(root), *args],
+        proc = subprocess.run([sys.executable, "-X", "utf8", str(source / "install.py"), str(root), *args],
                               capture_output=True, text=True, encoding="utf-8")
         assert proc.returncode == 0, (proc.stdout, proc.stderr)
 
     install()
+    before = snapshot()
+    assert "已安装" in invoke("--check", helper)
     install()
+    assert before == snapshot(), "重复安装不应触碰已就绪的入口和素材"
+    loader = helper / "dsh-pet-inbox-v2/main.cjs"
+    old = loader.read_bytes()
+    loader.write_bytes(b"// legacy version")
+    before = snapshot()
+    assert "升级或修复" in invoke(root, "--check")
+    assert before == snapshot()
+    invoke("--install", root)
+    assert loader.read_bytes() == old
+    preload = helper / "preload.js"
+    original = preload.read_bytes()
+    preload.write_bytes(original.replace(b"// END dsh-pet-inbox-v2", b"// incomplete"))
+    before = snapshot()
+    assert "不完整" in invoke(root, expected=1)
+    assert before == snapshot()
+    preload.write_bytes(original)
     host = root / "lib/index.js"
     patched = host.read_text(encoding="utf-8")
     assert patched.count("/* BEGIN fish experience support */") == 1
@@ -142,6 +231,7 @@ with tempfile.TemporaryDirectory() as tmp:
     helper = root / "runtime/electron-helper"
     (helper / "sprite").mkdir(parents=True)
     (root / "lib").mkdir()
+    (root / "package.json").write_text(json.dumps({"name": "dsh-pet", "version": "0.4.14"}), encoding="utf-8")
     files = {
         root / "lib/index.js": '''async function handleDesktopRoutes(deps, input) { return null; }
 async function generateWith(ctx, llm, sel, request) {}
