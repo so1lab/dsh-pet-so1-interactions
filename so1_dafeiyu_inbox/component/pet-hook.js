@@ -93,12 +93,12 @@
     e.stopImmediatePropagation();
     const files=Array.from(e.dataTransfer.files, f=>webUtils.getPathForFile(f)).filter(Boolean);
     hovering=false;
-    if(!files.length)return;
+    if(!files.length){pose('leave');return;}
     if(e.altKey){pose('leave');courier.send('inbox:carry',files);return;}
     lastDrop={x:e.clientX,y:e.clientY};
     const label=files.length===1?e.dataTransfer.files[0].name:files.length+' 份文件';
     paper(label,lastDrop,mouth());
-    pose('bite');badge('收到 '+files.length+' 份');
+    badge('收到 '+files.length+' 份');
     courier.send('inbox:auto',files);
   },true);
   window.addEventListener('dblclick',e=>{

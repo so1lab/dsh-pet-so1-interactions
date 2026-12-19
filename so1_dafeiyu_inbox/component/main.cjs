@@ -67,25 +67,12 @@ module.exports = function startInbox(pets,host) {
   const dialogue=require('./analyze.cjs').desktopDialogue(req=>runWorker(req,root()),host,interactions.style);
   life.attachDesktop(require('./desktop-visit.cjs')({pets,life,config,save,dialogue}));
   const receipts=new WeakMap(), failures=new WeakMap(), walking=new WeakSet();
-  const bites = new WeakMap(), mouthHolds = new WeakMap();
-  function mouthAnimation(clip, stage) {
-    if (typeof sprites === 'undefined' || !sprites[0]) return;
-    const s = sprites[0];
-    s.stopMove();
-    s.stopThrow();
-    s.switchTo(clip, stage !== 'ready');
-    if (stage !== 'bite') return;
-    const video = s.front === 0 ? s.videoB : s.videoA;
-    // Keep the final bite frame visible while the target folder is being located.
-    return new Promise(resolve => {
-      const timeout = setTimeout(resolve, 4500);
-      video.onended = () => { clearTimeout(timeout); resolve(); };
-    });
-  }
+  const mouthHolds = new WeakMap(), presenting = new WeakMap();
+  const poses = require('./feed-pose.cjs')({pets,host,actionsFor});
   const senderPet=e=>[...pets.values()].find(p=>!p.isDestroyed() && p.webContents===e.sender && e.senderFrame===e.sender.mainFrame);
   const showRecommendation=require('./feed.cjs')(pets,process.platform==='win32');
   ipcMain.on('inbox:feed-recommendation',e=>{if(senderPet(e))showRecommendation();});
-  const occupied=pet=>pending>0 || walking.has(pet) || mouthHolds.has(pet);
+  const occupied=pet=>pending>0 || walking.has(pet) || presenting.has(pet) || mouthHolds.has(pet);
   const game=require('./game-mode.cjs')({life,senderPet,busy:pet=>occupied(pet)||tidy.running(pet)});
   const tidy=require('./desktop-tidy.cjs')({data,life,pets,senderPet,host,
     busy:pet=>occupied(pet)||game.active(pet),reduced:()=>config.reduced===true});
@@ -104,23 +91,24 @@ module.exports = function startInbox(pets,host) {
   require('./memory-panel.cjs')({life,senderPet,warehouse:()=>runWorker({action:'warehouse_memory'},root())});
   require('./life-settings.cjs')({life,senderPet,pets,host,interactions});
   ipcMain.on('inbox:life-fact',(e,fact)=>{const pet=senderPet(e);if(pet)try{life.ingest(pet,fact);}catch(err){console.warn('[fish-life] 经历未能写盘',err.message);}});
+  // 悬停只处理预览。真正的吞件由 inbox:auto 校验路径、进入 queue 后发起。
   ipcMain.on('inbox:mouth-pose',(e,stage)=>{
     const pet=senderPet(e);
-    if(!pet || walking.has(pet))return;
-    if(!['ready','bite','leave'].includes(stage))return;
-    if(stage!=='leave')tidy.interrupt(pet);
-    mouthHolds.get(pet)?.(); mouthHolds.delete(pet);
-    if(stage!=='leave') {
-      const release=life.acquire(pet), timeout=setTimeout(release,15000);
-      mouthHolds.set(pet,()=>{clearTimeout(timeout);release();});
+    if(!pet || walking.has(pet) || presenting.has(pet) || !allows(pet,'drop'))return;
+    if(stage!=='ready' && stage!=='leave')return;
+    mouthHolds.get(pet)?.();
+    if(stage==='ready'){
+      tidy.interrupt(pet);
+      const release=life.acquire(pet);
+      const end=()=>{
+        clearTimeout(timer);
+        mouthHolds.delete(pet);
+        release();
+      };
+      const timer=setTimeout(end,15000);
+      mouthHolds.set(pet,end);
     }
-    if(config.reduced)return;
-    const clip=actionsFor(pet)[stage==='leave'?'idle':stage]?.clip;
-    if(typeof clip!=='string')return;
-    const playback = pet.webContents.executeJavaScript(
-      '(' + mouthAnimation.toString() + ')(' + JSON.stringify(clip) + ',' + JSON.stringify(stage) + ')'
-    ).catch(()=>{});
-    if(stage === 'bite') bites.set(pet, playback);
+    if(!config.reduced)void poses.preview(pet,stage);
   });
   function arrived(pet,group){
     const receipt={group,taken:false,expires:Date.now()+3200};
@@ -174,33 +162,37 @@ module.exports = function startInbox(pets,host) {
     if(req.action==='drop'){life.record(pet,'user.fed',{count:new Set(req.paths).size,batch:batchId});life.record(pet,'task.queued',{batch:batchId});}
     if(req.action==='undo')life.record(pet,'user.undo');
     const releaseLife=life.acquire(pet);
-    if(pet){mouthHolds.get(pet)?.();mouthHolds.delete(pet);}
-    const bite = req.action === 'drop' && bites.get(pet);
-    if (bite) bites.delete(pet);
-    let delivering = false;
+    if(pet)mouthHolds.get(pet)?.();
     const target = root();
-    const archive=require('./archive.cjs');
-    let finishJourney, classified=false;
-    if(bite && !config.reduced && pet && !pet.isDestroyed() && pet.isVisible()){
+    let finishJourney, job;
+    if(req.action==='drop' && !config.reduced && pet && !pet.isDestroyed() && pet.isVisible()){
+      const ticket=poses.begin(pet);
       const destination=new Promise(resolve=>{finishJourney=resolve;});
+      const archive=require('./archive.cjs');
+      // 文件处理队列独立推进。每批从吞件到送达只占用一次演出队列，
+      // 后一批不会在前一批起床、吞件或跑动时抢先换掉视频。
       animationTail=animationTail.then(async()=>{
-        if(pet.isDestroyed())return;
+        if(pet.isDestroyed() || !pet.isVisible())return;
         const opened=new Set();
         const locator=archive.prepareLocator(pet,target);
-        // 仅预热定位进程；必须等施法释放帧后才能提交目标并打开窗口。
         try{
-          await bite;
-          if(pet.isDestroyed() || !pet.isVisible())return;
+          if(!await ticket.bite())return;
+          const batch=await destination;
+          if(!batch.groups.length || !await ticket.canDeliver())return;
           walking.add(pet);
-          const batch=await destination;
-          if(batch.groups.length && !pet.isDestroyed())
-            await performArchive(pet,batch.groups,batch.complete,{locator,opened,batch:batchId});
+          await performArchive(pet,batch.groups,batch.complete,{locator,opened,batch:batchId});
         }finally{
-          walking.delete(pet);locator.cancel();
-          const batch=await destination;
-          if(opened.size && batch.groups.length)await archive.closeOpened(batch.groups[0].folder,opened);
+          walking.delete(pet);
+          locator.cancel();
+          if(opened.size){
+            const batch=await destination;
+            if(batch.groups.length)await archive.closeOpened(batch.groups[0].folder,opened);
+          }
         }
       }).catch(e=>console.warn('[inbox] 动画中断',e.message));
+      job=animationTail;
+      presenting.set(pet,job);
+      void job.then(()=>{if(presenting.get(pet)===job)presenting.delete(pet);});
     }
     pending++;
     if(pending > 1) say('已排队 · ' + pending + ' 项任务');
@@ -240,10 +232,7 @@ module.exports = function startInbox(pets,host) {
           if(paths.length===1)result.message=result.message+'，放进「'+path.basename(first.folder)+'」';
           else result.message='收好 '+success+' 份，分送 '+groups.size+' 个文件夹';
           if(paths.length===1)first.description=result.message;
-          delivering = true;
-          classified=true;
-          if(finishJourney)finishJourney({groups:[...groups.values()],complete:success===paths.length});
-          else animate(pet,[...groups.values()],success===paths.length,batch);
+          finishJourney?.({groups:[...groups.values()],complete:success===paths.length});
         }
         if(failed.length && pet && !pet.isDestroyed()){
           failures.set(pet,failed);result.message=failed.length+' 份未能收纳，请核对原位置';
@@ -262,23 +251,13 @@ module.exports = function startInbox(pets,host) {
       library.refresh();
       return result;
     }).catch(e => {say('操作失败 · 请查看提示'); dialog.showErrorBox('桌宠收纳箱',e.message);})
-      .finally(async () => {
+      .finally(() => {
         pending--;
-        // 文件已处理并不代表送件演出结束；身体占用直到这条演出链收尾才释放。
-        const journey=animationTail;
-        classified=true;
+        // 无论归档失败还是精简动画，都要释放等待。唤醒失败不会触发备用送件。
         finishJourney?.({groups:[],complete:false});
-        try {
-          if (bite && !delivering) {
-            await bite;
-            if (!pet.isDestroyed()) await pet.webContents.executeJavaScript(
-              "if(sprites[0]?.anim==="+JSON.stringify(actionsFor(pet).bite.clip)+") sprites[0].playOnce("+JSON.stringify(actionsFor(pet).idle.clip)+")"
-            ).catch(()=>{});
-          }
-        } finally {
-          // 失败回到待机的收尾也完成后，才能允许自动动作；不阻塞下一批文件分类。
-          void Promise.allSettled([journey]).then(releaseLife);
-        }
+        // 只等本批，不延长到另一只宠物后来排入的任务。
+        if(job)void job.then(releaseLife,releaseLife);
+        else releaseLife();
       });
     return tail;
   }

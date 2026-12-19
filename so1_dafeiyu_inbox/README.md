@@ -96,6 +96,8 @@ python -X utf8 .\install.py --install "$petPath"
 | 在目录内点「固定此处」 | 把常用位置留在手边 |
 | 「移动历史」或底部撤销 | 查看改放记录和能否撤销。更多菜单还可以按投喂批次回放 |
 
+**睡着时投喂（主分支，beta.2 安装包未包含）**　开启完整动画时，拖过不松手会让她继续睡。实际投放后，文件先开始分类，她会等起床动作播完再吞件。连续投放会按批次送件。若中途把她拖走，或唤醒失败，演出可能跳过，归档仍会继续。
+
 **同名与失败处理**　目标重名时自动加编号，保留两份。批量任务可能只完成一部分，请看成功数和失败提示。文件被占用、内容变化或原位置被占用都可能影响撤销。归档和动画各自执行，演出中断时先在仓库里搜索，核对后再重试。
 
 ### 她怎么学会分类
@@ -232,7 +234,7 @@ python -X utf8 .\install.py "$petPath" --uninstall
 | 安装和菜单 | [安装器](install.py) · [右键菜单](component/feed-menu.cjs) · [交互设置](component/life-settings.html) |
 | 屏幕边缘交互 | [游戏状态](component/game-core.cjs) · [窗口与拖拽](component/game-mode.cjs) · [侧边界面](component/game-dock.html) |
 | 文件归档 | [拖放](component/pet-hook.js) · [调度](component/main.cjs) · [读写与索引](component/worker.py) · [归类](component/filing.py) · [案例检索](component/context.py) · [人工改放](component/desk_moves.py) |
-| 桌面演出 | [送件](component/archive.cjs) · [新文件观察](component/desktop-watch.cjs) · [靠近](component/desktop-visit.cjs) · [防止动作抢占](component/task-guard.cjs) |
+| 桌面演出 | [投喂与唤醒](component/feed-pose.cjs) · [送件](component/archive.cjs) · [新文件观察](component/desktop-watch.cjs) · [靠近](component/desktop-visit.cjs) · [防止动作抢占](component/task-guard.cjs) |
 | 图标整理 | [执行流程](component/desktop-tidy.cjs) · [分类](component/desktop-group-plan.cjs) · [鲸形布局](component/desktop-whale-plan.cjs) · [撤销记录](component/desktop-tidy-journal.cjs) |
 | 自主互动和记忆 | [行为选择](component/life-core.cjs) · [阶段规划](component/life-planner.cjs) · [经历](component/experience.cjs) · [记忆](component/pet-memory.cjs) · [知识库导入](import_knowledge.py) |
 | QQ | [桥接安装](install_qq_reply.py) · [回复演出](component/qq-reply.cjs) · [桌面指令](component/qq-desktop-command.cjs) |

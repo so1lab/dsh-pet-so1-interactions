@@ -244,7 +244,9 @@ python -X utf8 .\install.py --uninstall "$petPath"
 
 卸载解除宿主接入，保留个人仓库、记忆、设置、版本缓存及额外动作。QQ 桥接单独管理。更多细节见[卸载与排错](so1_dafeiyu_inbox/README.md#升级与卸载)。
 
-**已知限制**　依赖上游内部接入点，仅支持列出的宿主版本。混合 DPI 多屏、独占全屏及持续移动目标窗口尚未完整验收。睡眠中的投喂可能出现动作与状态不一致。
+**已知限制**　依赖上游内部接入点，仅支持列出的宿主版本。混合 DPI 多屏、独占全屏及持续移动目标窗口尚未完整验收。
+
+**睡眠投喂修复**　感谢 [mahe-404 的 PR #1](https://github.com/so1lab/so1_dafeiyu/pull/1)。[主分支源码](https://github.com/so1lab/so1_dafeiyu/archive/refs/heads/master.zip) 已支持在实际投放后唤醒桌宠，等起床动作播完再吞件。上方已发布的 beta.2 安装包尚未包含此修复。
 
 ## 开发与验证
 

@@ -37,7 +37,7 @@ def prepare_release(root):
     files = {p.name: p.read_bytes() for p in SOURCE.iterdir() if p.is_file() and p.name != "runtime.json"}
     required = ("main.cjs", "knowledge.cjs", "interactions.cjs", "actions.json", "game-mode.cjs",
                 "game-core.cjs", "game-dock.html", "game-preload.js", "warehouse.py", "worker.py",
-                "pet-hook.js", "archive.cjs", "desktop-tidy.cjs", "pet-memory.cjs", "library.cjs")
+                "pet-hook.js", "feed-pose.cjs", "archive.cjs", "desktop-tidy.cjs", "pet-memory.cjs", "library.cjs")
     for name in required:
         if not files.get(name):
             raise ValueError("缺少 component/" + name + "，请重新下载并完整解压。")
