@@ -1,5 +1,6 @@
 .life-panel { max-width: 730px; margin: auto; padding: 18px 22px; }
-.life-panel nav { display: flex; gap: 8px; margin-top: 13px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.life-panel nav { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; background: var(--canvas); padding-block: 12px; border-bottom: 1px solid var(--line); }
+.life-panel fieldset { min-inline-size: 0; }
 .life-options {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px;
   margin: 14px 0 0; padding: 10px 13px 12px;
@@ -30,9 +31,32 @@
   #personaText { height: 145px; }
 }
 
-.life-panel nav{flex-wrap:wrap}
 .life-panel [hidden]{display:none!important}
 .life-panel select{color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px;min-width:0;font:inherit}
-#mapping label{display:grid;grid-template-columns:5em 1fr auto;gap:10px;align-items:center;margin:8px 0}
-.note,#scope,#gameStatus,#mapStatus{line-height:1.75;color:var(--muted);margin:16px 0}
-#motions .life-actions{position:sticky;bottom:0;background:var(--surface);padding:12px}
+.note, .settings-context { color: var(--muted); margin: 12px 0; }
+#games .note { margin-bottom: 0; }
+.settings-context { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+#scope { margin: 0; }
+#gameStatus, #mapStatus { color: var(--accent); font-size: 13px; }
+.reaction-options label { display: grid; grid-template-columns: auto 1fr; gap: 2px 7px; align-content: start; }
+.reaction-options label small { grid-column: 2; }
+#editReactions { grid-column: 1 / -1; justify-self: start; color: var(--accent); padding: 4px 9px; }
+.reaction-editor { margin: 14px 0 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 13px 0; }
+.reaction-editor legend { font-weight: 600; padding-inline: 4px; }
+.motion-row { display: grid; grid-template-columns: 5em minmax(0, 1fr) auto; gap: 7px 10px; align-items: center; margin: 8px 0; }
+.motion-row select, .motion-row input { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.motion-row input { grid-column: 2 / -1; }
+#reactionMapping .motion-row { margin: 0; padding-block: 11px; }
+#reactionMapping .motion-row + .motion-row { border-top: 1px solid var(--line); }
+#motions .life-actions { position: sticky; bottom: 0; align-items: center; background: var(--canvas); border-top: 1px solid var(--line); padding: 10px 0; }
+#mapStatus { flex: 1 1 10em; }
+.life-panel :focus-visible { scroll-margin-block: 72px 100px; }
+.life-panel [data-desktop-status], .life-panel li { overflow-wrap: anywhere; }
+@media (max-width: 470px) {
+  .life-panel { padding-inline: 13px; }
+  .life-panel nav { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; }
+  .life-panel nav button { padding-inline: 2px; }
+  .motion-row { grid-template-columns: 4.2em minmax(0, 1fr) auto; gap: 6px; }
+  .motion-row input { grid-column: 1 / -1; }
+  #mapStatus:empty { display: none; }
+}

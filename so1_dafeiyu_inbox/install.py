@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-VERSION = "2.0.0-beta.2"
+VERSION = "2.0.0-beta.3"
 TESTED_HOST = "0.4.14"
 SOURCE = Path(__file__).resolve().parent / "component"
 # 保留旧版运行目录及注入标记，让已有安装继续原位升级和卸载。
@@ -37,7 +37,8 @@ def prepare_release(root):
     files = {p.name: p.read_bytes() for p in SOURCE.iterdir() if p.is_file() and p.name != "runtime.json"}
     required = ("main.cjs", "knowledge.cjs", "interactions.cjs", "actions.json", "game-mode.cjs",
                 "game-core.cjs", "game-dock.html", "game-preload.js", "warehouse.py", "worker.py",
-                "pet-hook.js", "feed-pose.cjs", "archive.cjs", "desktop-tidy.cjs", "pet-memory.cjs", "library.cjs")
+                "pet-hook.js", "feed-pose.cjs", "archive.cjs", "desktop-tidy.cjs", "pet-memory.cjs", "library.cjs",
+                "desktop-reactions.cjs", "window-encounter.cjs", "life-environment.ps1")
     for name in required:
         if not files.get(name):
             raise ValueError("缺少 component/" + name + "，请重新下载并完整解压。")

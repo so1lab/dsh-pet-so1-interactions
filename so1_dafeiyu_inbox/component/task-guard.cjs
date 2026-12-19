@@ -39,7 +39,15 @@ module.exports=function taskGuard(operation,id) {
     const video=s.front===0?s.videoA:s.videoB;
     // 任务停在末帧时恢复空闲；仍在播放的收尾动作不提前打断。
     if(video?.ended && !s.pending && !s.frozen && !s.sleeping && !s.dragState.active &&
-      !s.menuOpen && !s.chatOpen && !s.todoOpen && !s.playback && s.moveRef==null && s.throwRef==null && s.posFollow==null)s.playIdle();
+      !s.menuOpen && !s.chatOpen && !s.todoOpen && !s.playback && s.moveRef==null && s.throwRef==null && s.posFollow==null){
+      // 最后一个任务已释放。同步解除生活层的占用，避免 playIdle 被旧采样拦住而卡在末帧。
+      if(s.fishLife){
+        s.fishLife.held=false;
+        s.fishLife.externalUntil=0;
+        s.fishLife.brain?.interrupt(Date.now());
+      }
+      s.playIdle();
+    }
   }
   return guard.tokens.size;
 };

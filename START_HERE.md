@@ -1,12 +1,12 @@
-# 给大肥鱼加个「游戏模式」
+# 给 dsh-pet 装上桌面趣味交互扩展
 
 <img align="right" src="docs/game-mode/peek.png" width="138" alt="躲在蓝色光边旁偷看的大肥鱼">
 
-**她会自己躲到屏幕边。刚藏好，又忍不住探头看你。**
+**让你的桌宠真正参与桌面上发生的事情。**
 
 守一开发的 [so1_dafeiyu](README.md) 给已有的 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 加上趣味交互。保留原角色与聊天。第一次体验只需要鼠标。
 
-**[下载 Windows 测试版 ZIP](https://github.com/so1lab/so1_dafeiyu/releases/download/v2.0.0-beta.2/so1_dafeiyu-2.0.0-beta.2-windows.zip)**　·　[版本说明与 SHA256](https://github.com/so1lab/so1_dafeiyu/releases/tag/v2.0.0-beta.2)　·　[复制给智能体](#让智能体帮忙)
+**[下载 Windows 测试版 ZIP](https://github.com/so1lab/so1_dafeiyu/releases/download/v2.0.0-beta.3/so1_dafeiyu-2.0.0-beta.3-windows.zip)**　·　[版本说明与 SHA256](https://github.com/so1lab/so1_dafeiyu/releases/tag/v2.0.0-beta.3)　·　[复制给智能体](#让智能体帮忙)
 
 <br clear="right">
 
@@ -21,7 +21,7 @@
 
 ## 三步装好
 
-1. **解压。** 右键下载好的 `so1_dafeiyu-2.0.0-beta.2-windows.zip`，选「全部解压」。打开解压后的 `so1_dafeiyu_inbox` 文件夹，里面应同时有 `setup.cmd`、`install.py`、`assets` 和 `component`。
+1. **解压。** 右键下载好的 `so1_dafeiyu-2.0.0-beta.3-windows.zip`，选「全部解压」。打开解压后的 `so1_dafeiyu_inbox` 文件夹，里面应同时有 `setup.cmd`、`install.py`、`assets` 和 `component`。
 2. **检查并安装。** 保存工作，完全退出 DSH 和桌宠。双击 **`setup.cmd`**，对照输出里的 Python 版本、dsh-pet 版本和路径。确认无误后输入 `Y` 并按回车。未确认时不会改动安装。显示版本一致可以直接关闭。
 3. **验收。** 重新启动 **DSH 应用本身**。右键桌宠，进入 **趣味交互 → 游戏模式**。如果已固定桌宠位置，先解除固定。
 
@@ -31,13 +31,17 @@
 
 第一次试用无需投放文件。日后想看她送件，用不含敏感信息的**副本**试，收纳会移动文件，分类时可能向模型发送正文样本。「坏心眼整理桌面」会把符合条件的文件送进回收站。[先看收纳和撤销说明](so1_dafeiyu_inbox/README.md#第一次投喂)
 
+## 装好后，不用拿文件试
+
+在桌面待机时，把鼠标放在大肥鱼身上停稳约 1.2 秒，她会挥手。试试不按键来回揉揉头，或把一个普通窗口的边挪到她身旁停一下。在「趣味交互 → 交互设置 → 鼠标与窗口」点「搭配动作和台词」，每种互动都能单独调整。[看操作示例](README.md#搭配自己的桌宠)
+
 ## 让智能体帮忙
 
 把下面这段复制给能操作 Windows 的智能体。如果正在用 DSH 对话，可先把本页留在外部浏览器中。
 
 ```text
 请给我已有的 dsh-pet 安装 so1_dafeiyu 基础趣味交互。
-按 https://github.com/so1lab/so1_dafeiyu/blob/v2.0.0-beta.2/START_HERE.md 下载对应的 Windows ZIP 并核对 SHA256。
+按 https://github.com/so1lab/so1_dafeiyu/blob/v2.0.0-beta.3/START_HERE.md 下载对应的 Windows ZIP 并核对 SHA256。
 先检查 Windows、Python 3.10+、DSH 的实际 profile 和 dsh-pet 0.4.14。完整解压，在 so1_dafeiyu_inbox 运行 install.py --check，必要时指定实际插件路径。版本、路径或接入点不匹配就停止并告诉我原因。
 保留角色、聊天、设置、仓库与记忆，不配置 QQ，不投放或回收真实文件。
 请先提醒我保存工作。若退出 DSH 会中断本次对话，先告诉我在哪里双击 setup.cmd 完成剩余步骤。否则等 DSH 和桌宠完全退出后，用同一路径执行 install.py --install 并重启 DSH。

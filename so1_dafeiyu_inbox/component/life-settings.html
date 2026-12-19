@@ -19,7 +19,17 @@
   </nav>
   <main>
     <section id="games">
-      <p id="scope">正在读取当前角色…</p>
+      <div class="settings-context">
+        <p id="scope">正在读取当前角色…</p>
+        <span id="gameStatus" role="status"></span>
+      </div>
+      <fieldset class="life-options reaction-options"><legend>鼠标与窗口</legend>
+        <label><input type="checkbox" data-feature="mouseGreeting" disabled>停留招手<small>鼠标在她身上停留约 1.2 秒。</small></label>
+        <label><input type="checkbox" data-feature="headPat" disabled>摸摸头<small>不用按键，在头顶左右轻轻揉。</small></label>
+        <label><input type="checkbox" data-feature="windowPeek" disabled>窗口探头<small>把普通窗口的边缘移到她身旁，停一下。</small></label>
+        <label><input type="checkbox" data-feature="reactionSpeech" disabled>互动气泡<small>这三个动作可以带一句本地台词。</small></label>
+        <button type="button" id="editReactions">搭配动作和台词</button>
+      </fieldset>
       <fieldset class="life-options"><legend>文件仓库</legend>
         <label><input type="checkbox" data-feature="drop" disabled>拖放文件收纳</label>
         <label><input type="checkbox" data-feature="doubleClick" disabled>双击打开仓库</label>
@@ -32,13 +42,20 @@
         <small>坏心眼整理会将散落文件移入回收站。另开聊天触发后，特定调侃也会启动整理。</small>
       </fieldset>
       <p class="note">在聊天框输入「/趣味 报价表在哪」查询交互记忆。普通聊天沿用 dsh-pet 的记忆和性格。</p>
-      <p id="gameStatus" role="status"></p>
     </section>
     <section id="motions" hidden>
-      <p class="note">使用当前角色已有的动作。替换后仍沿用原动作的节奏，建议先预览。</p>
+      <fieldset class="reaction-editor">
+        <legend>鼠标与窗口</legend>
+        <small id="lineHint">每句最多 40 字，只在本机使用。</small>
+        <div id="reactionMapping"></div>
+      </fieldset>
+      <p class="note">其他玩法沿用原有节奏，建议先预览再保存。</p>
       <div id="mapping"></div>
-      <div class="life-actions"><button id="saveMap" class="primary">保存搭配</button><button id="resetMap">恢复默认搭配</button></div>
-      <p id="mapStatus" role="status"></p>
+      <div class="life-actions">
+        <button id="saveMap" class="primary" disabled>保存搭配</button>
+        <button id="resetMap" disabled>恢复默认搭配</button>
+        <span id="mapStatus" role="status"></span>
+      </div>
     </section>
     <section id="behavior" hidden>
       <small>自主互动和桌面观察由所有角色共享，只控制插件行为。</small>
@@ -47,7 +64,7 @@
         <label><input type="checkbox" data-enabled> 开启自主生活</label>
         <label><input type="checkbox" data-quiet> 安静陪伴</label>
         <label><input type="checkbox" data-ai> DeepSeek 规划</label>
-        <small>安静陪伴也会暂停靠近文件和 QQ 动画。</small>
+        <small>安静陪伴会暂停鼠标与窗口互动、靠近文件和 QQ 动画。</small>
       </fieldset>
       <fieldset class="life-options">
         <legend>桌面观察</legend>

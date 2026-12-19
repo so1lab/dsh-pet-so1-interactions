@@ -55,25 +55,34 @@
 
 ---
 
-# so1_dafeiyu · 给 dsh-pet 加点新玩法
+# so1_dafeiyu · 桌面趣味交互扩展
 
-**想打游戏又舍不得关掉大肥鱼？** 让她躲到屏幕边。等一小会儿，她会偷偷探头。把鼠标凑过去，她又心虚地缩了回去。
+**让你的桌宠真正参与桌面上发生的事情。**
+
+为 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 增加丰富的桌面趣味交互能力。让桌宠能够感知鼠标、文件、窗口和消息，通过动作、表情、语言与真实桌面产生互动。保留原有角色与性格设置，支持用户自由搭配玩法和动作。
+
+**[下载 Windows 测试版 ZIP](https://github.com/so1lab/so1_dafeiyu/releases/download/v2.0.0-beta.3/so1_dafeiyu-2.0.0-beta.3-windows.zip)**　·　**[三步安装](START_HERE.md)**　·　[复制给智能体](#交给智能体安装)　·　[完整手册](so1_dafeiyu_inbox/README.md)　·　[可选 QQ 联动](#接入-qq-私聊和群聊)
+
+`2.0.0-beta.3`　｜　Windows 桌面版 DeepSeek Harness (DSH)　｜　dsh-pet **0.4.14**　｜　Python **3.10+**
+
+| 你在桌面上做什么 | 桌宠怎么回应 |
+| --- | --- |
+| **鼠标**　移到她身上停一下，或在头顶左右轻揉 | 她会朝你挥手，被摸到痒处还会笑。试着给她配一句「呆毛！我的呆毛！」 |
+| **文件**　把文件拖给她，或在桌面放一份新资料 | 主动投喂时她吞下文件、施法送件。新资料放在桌面时，她可以跑过去偷偷看一眼。 |
+| **窗口**　把一个普通窗口的边缘移到她身旁，停稳半秒 | 她歪头探看，给窗沿配上一句吐槽。不会替你移动或关闭这个窗口。 |
+| **消息**　[单独接入 QQ](#接入-qq-私聊和群聊) 后收到私聊或群聊消息 | 回复时她掏出手机，点按屏幕再收好。仅联动已接入的机器人。 |
+
+**想打游戏又舍不得关掉她？** 让她躲到屏幕边。等一小会儿，她会偷偷探头。把鼠标凑过去，她又心虚地缩了回去。
 
 | 藏在左边 | 从右边偷看 | 抓个正着 |
 | :---: | :---: | :---: |
 | ![大肥鱼从左边的蓝光探头](docs/game-mode/peek.png) | ![大肥鱼从右边偷看](docs/game-mode/peek-right.png) | ![鼠标靠近时可以把她揪出来](docs/game-mode/game.png) |
 
-这是守一为 Windows 版 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 开发的非官方趣味交互扩展。沿用你喜欢的角色和原版聊天，可以给不同角色搭配动作，单独开关玩法。
-
-**[下载 Windows 测试版 ZIP](https://github.com/so1lab/so1_dafeiyu/releases/download/v2.0.0-beta.2/so1_dafeiyu-2.0.0-beta.2-windows.zip)**　·　**[三步安装](START_HERE.md)**　·　[复制给智能体](#交给智能体安装)　·　[完整手册](so1_dafeiyu_inbox/README.md)　·　[可选 QQ 联动](#接入-qq-私聊和群聊)
-
-`2.0.0-beta.2`　｜　Windows 桌面版 DeepSeek Harness (DSH)　｜　dsh-pet **0.4.14**　｜　Python **3.10+**
-
 ## 开始使用
 
 1. **确认原版能用。** 通过 DSH 安装的桌宠应当已能显示。备好 [Python](https://www.python.org/downloads/windows/)，下载上方 ZIP，右键「全部解压」。
 2. **退出 DSH 和桌宠。** 进入 `so1_dafeiyu_inbox`，双击 **`setup.cmd`**。核对检查结果和桌宠路径，输入 `Y` 回车安装或升级。其他输入取消。
-3. **重新启动 DSH 本身。** 右键桌宠 → **趣味交互 → 游戏模式**。第一次只试躲猫猫就好，不需要接入 QQ，也不用投放文件。
+3. **重新启动 DSH 本身。** 右键桌宠 → **趣味交互 → 游戏模式**。也可以先让鼠标在她身上停留约 1.2 秒，等她挥手。两种玩法都无需 QQ 或投放文件。
 
 安装会修改四处宿主入口并写入扩展和动作素材。新装默认开启桌面观察和阶段规划，近期文件名可能随经历发送给模型，可在「趣味交互 → 交互设置」关闭。升级前请备份个人数据。详见[数据与隐私](#数据与隐私)和[升级与卸载](#升级与卸载)。
 
@@ -85,12 +94,22 @@
 
 ```text
 请给我已有的 dsh-pet 安装 so1_dafeiyu 基础趣味交互。
-按 https://github.com/so1lab/so1_dafeiyu/blob/v2.0.0-beta.2/START_HERE.md 下载对应的 Windows ZIP 并核对 SHA256。
+按 https://github.com/so1lab/so1_dafeiyu/blob/v2.0.0-beta.3/START_HERE.md 下载对应的 Windows ZIP 并核对 SHA256。
 先检查 Windows、Python 3.10+、DSH 的实际 profile 和 dsh-pet 0.4.14。完整解压，在 so1_dafeiyu_inbox 运行 install.py --check，必要时指定实际插件路径。版本、路径或接入点不匹配就停止并告诉我原因。
 保留角色、聊天、设置、仓库与记忆，不配置 QQ，不投放或回收真实文件。
 请先提醒我保存工作。若退出 DSH 会中断本次对话，先告诉我在哪里双击 setup.cmd 完成剩余步骤。否则等 DSH 和桌宠完全退出后，用同一路径执行 install.py --install 并重启 DSH。
 核对右键「趣味交互 → 游戏模式」能否进入和退出。请分开报告安装结果与实际验证过的操作。
 ```
+
+## 搭配自己的桌宠
+
+进入 **右键桌宠 → 趣味交互 → 交互设置**。在「玩法管理」选要开启的互动，点「搭配动作和台词」选择当前角色的动作，预览后点「保存搭配」。
+
+| 选玩法 | 换动作、写台词 |
+| :---: | :---: |
+| ![鼠标与窗口互动开关](docs/interactions/settings-games.png) | ![每种互动各自选择动作并编辑台词](docs/interactions/settings-actions.png) |
+
+三种新互动默认开启。每句最多 40 字，大肥鱼留空时使用内置短句。其他角色只使用自己的动作和自选台词。新互动不改动原生聊天性格，文件任务、QQ 回复和用户拖拽优先。[查看触发和暂停规则](so1_dafeiyu_inbox/README.md#鼠标与窗口)
 
 ## 现在能做什么
 
@@ -101,7 +120,7 @@
 | [看看她记得什么](so1_dafeiyu_inbox/README.md#交互记忆) | 在聊天里输入 `/趣味 报价表在哪`，或从记忆舱星图浏览经历和仓库。普通聊天不会自动检索插件记忆。 |
 | [整理图标](#规整桌面图标) | 先预览散落图标的落点，再看她推格子、甩尾巴。也可以按应用用途、文件夹和文件分类排好。 |
 | [看她自己找乐子](#自主生活怎样工作) | 让她观察、闲逛、休息。新文件出现时她会凑近偷看，想安静时可暂停自主活动。 |
-| [自选角色动作](so1_dafeiyu_inbox/README.md#交互设置) | 右键「趣味交互 → 交互设置」，预览并搭配 18 个动作位置。自定义角色缺少对应动作时回退到待机。 |
+| [自选角色动作](so1_dafeiyu_inbox/README.md#交互设置) | 右键「趣味交互 → 交互设置」，预览并搭配 21 个动作位置。新互动还可以只设台词。 |
 | [QQ 有人找她](#接入-qq-私聊和群聊) | 另行绑定机器人。她会掏出手机，点屏幕回复消息，再把手机收好。 |
 
 **文件收纳会移动原件。** 分类可能把正文样本发给模型。「坏心眼整理桌面」点击后会直接把符合条件的散落项送进系统回收站，请先了解[操作范围和撤销限制](so1_dafeiyu_inbox/README.md#坏心眼整理桌面)。一级菜单的「投喂大肥鱼」打开算力推荐页，收纳文件请直接拖到桌宠身上。
@@ -228,6 +247,8 @@ flowchart LR
 | 投喂页面打开次数 | 本项目默认配置统计地址。每次成功新开推荐窗口发送一次无正文的请求。统计库只保存北京时间的日期和打开总数 |
 | 交互查询与生活规划 | 使用活动事实、中断信息、文件数量、分类目录名称及观察测试发现的文件名；规划取最近八条，交互查询另检索相关事件；不发送文件正文、完整路径、窗口标题或截图 |
 
+新互动在本机判断鼠标是否停留或来回移动、前台窗口边缘是否靠近桌宠。不会记录鼠标轨迹或读取窗口标题和正文。互动台词不调用模型，动作名称可能作为近期经历参与已开启的生活规划。
+
 环境感知读取时间、系统空闲、锁屏/休眠与前台窗口几何，不持续截屏或读取其它应用正文。生活面板支持关闭 DeepSeek 规划。
 
 打开次数的计数方式和服务端部署见[投喂页面统计](so1_dafeiyu_inbox/analytics/README.md)。
@@ -246,7 +267,7 @@ python -X utf8 .\install.py --uninstall "$petPath"
 
 **已知限制**　依赖上游内部接入点，仅支持列出的宿主版本。混合 DPI 多屏、独占全屏及持续移动目标窗口尚未完整验收。
 
-**睡眠投喂修复**　感谢 [mahe-404 的 PR #1](https://github.com/so1lab/so1_dafeiyu/pull/1)。[主分支源码](https://github.com/so1lab/so1_dafeiyu/archive/refs/heads/master.zip) 已支持在实际投放后唤醒桌宠，等起床动作播完再吞件。上方已发布的 beta.2 安装包尚未包含此修复。
+**睡眠投喂修复**　感谢 [mahe-404 的 PR #1](https://github.com/so1lab/so1_dafeiyu/pull/1)。本版在实际投放后唤醒桌宠，等起床动作播完再吞件。拖过不松手会让她继续睡。
 
 ## 开发与验证
 
@@ -257,6 +278,8 @@ cd so1_dafeiyu_inbox
 python tests/test_worker.py
 python tests/test_catalog.py
 python tests/test_filing.py
+node tests/test_desktop_reactions.cjs
+node tests/test_window_encounter.cjs
 node tests/test_game.cjs
 node tests/test_magic.cjs
 node tests/test_magic_flow.cjs

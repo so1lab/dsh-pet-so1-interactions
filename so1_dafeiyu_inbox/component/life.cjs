@@ -3,6 +3,9 @@ const fs = require('node:fs'), path = require('node:path');
 const {spawn} = require('node:child_process');
 const readline = require('node:readline');
 const core = require('./life-core.cjs'), pulse = require('./life-renderer.cjs');
+const desktopReactions = require('./desktop-reactions.cjs');
+const createEncounter = require('./window-encounter.cjs');
+const {allows} = require('./interactions.cjs');
 const walk = require('./actions.json').walk;
 const taskGuard=require('./task-guard.cjs');
 const catalog=require('./action-catalog.json').actions;
@@ -113,6 +116,40 @@ module.exports = function startLife({pets, data, config, save, host, warehouse})
   }
   const planner=require('./life-planner.cjs')({host});
   let suspended=false, disposed=false, foreground=null, sensor=null, lastSave=0, timer;
+  const encounters=new WeakMap(), screenModes=new WeakMap();
+  const covers=(a,b)=>a.x<=b.x+2 && a.y<=b.y+2 && a.x+a.width>=b.x+b.width-2 && a.y+a.height>=b.y+b.height-2;
+  function observeWindow(value) {
+    if(disposed || suspended)return;
+    const window={...value,...screen.screenToDipRect(null,value)};
+    for(const pet of pets.values()) {
+      const hit=latest.get(pet)?.body;
+      if(!hit || pet.isDestroyed()){
+        encounters.delete(pet);continue;
+      }
+      // 外窗还含气泡、菜单和透明留白，实际碰面以身体命中区为准。
+      const b=pet.getContentBounds(), z=pet.webContents.getZoomFactor();
+      const body={x:b.x+hit.x*z,y:b.y+hit.y*z,width:hit.width*z,height:hit.height*z};
+      const display=screen.getDisplayNearestPoint({x:Math.round(body.x+body.width/2),y:Math.round(body.y+body.height/2)});
+      const fullscreen=!value.desktop && value.pid!==process.pid && covers(window,display.bounds);
+      const blocked=!allows(pet,'windowPeek') || config.lifeQuiet || holds.get(pet)?.size ||
+        !pet.isVisible() || value.pid===process.pid || fullscreen;
+      if(!encounters.has(pet))encounters.set(pet,createEncounter());
+      const peek=encounters.get(pet)({now:value.at,window,body,blocked});
+      // 全屏切换比生活采样更快。先同步最新状态，避免刚退出全屏时漏掉这一次靠近。
+      // 只传两个布尔量，不传窗口位置、进程号或标题。
+      if(peek || screenModes.get(pet)!==fullscreen) {
+        screenModes.set(pet,fullscreen);
+        void pet.webContents.executeJavaScript(
+          '('+function(fullscreen,peek){
+            const life=typeof sprites!=='undefined' && sprites[0]?.fishLife;
+            if(!life)return;
+            life.env.fullscreen=fullscreen;
+            if(peek)life.reactions?.peek();
+          }.toString()+')('+fullscreen+','+peek+')'
+        ).catch(()=>{});
+      }
+    }
+  }
   const log=e=>console.warn('[fish-life]',e.message);
   function persist() {
     try {
@@ -128,11 +165,16 @@ module.exports = function startLife({pets, data, config, save, host, warehouse})
       {windowsHide:true,stdio:['ignore','pipe','ignore']});
     sensor.on('error',log);
     readline.createInterface({input:sensor.stdout}).on('line',line=>{
-      try { const value=JSON.parse(line); if([value.x,value.y,value.width,value.height].every(Number.isFinite)) foreground={...value,at:Date.now()}; } catch {}
+      try {
+        const value=JSON.parse(line);
+        if(![value.x,value.y,value.width,value.height].every(Number.isFinite))return;
+        foreground={...value,at:Date.now()};
+        observeWindow(foreground);
+      } catch(error) {log(error);}
     });
   }
   function suspend() { suspended=true;for(const pet of pets.values())record(pet,'environment.locked');refresh();persist(); }
-  function resume() { suspended=false;foreground=null;for(const pet of pets.values())record(pet,'environment.resumed');refresh(); }
+  function resume() { suspended=false;foreground=null;for(const pet of pets.values()){encounters.delete(pet);record(pet,'environment.resumed');}refresh(); }
   powerMonitor.on('suspend',suspend); powerMonitor.on('lock-screen',suspend);
   powerMonitor.on('resume',resume); powerMonitor.on('unlock-screen',resume);
   async function tick(pet) {
@@ -144,7 +186,6 @@ module.exports = function startLife({pets, data, config, save, host, warehouse})
       // 当前上游的 sendBounds 使用虚拟桌面相对坐标；按 renderer 的 VIEW 转换在下一层完成。
       const fresh=foreground && Date.now()-foreground.at<15000;
       const fg=fresh?screen.screenToDipRect(null,foreground):null;
-      const covers=(a,b)=>a.x<=b.x+2 && a.y<=b.y+2 && a.x+a.width>=b.x+b.width-2 && a.y+a.height>=b.y+b.height-2;
       const fullscreen=!!fg && !foreground.desktop && foreground.pid!==process.pid && covers(fg,display.bounds);
       const env={now:Date.now(),hour:new Date().getHours(),idle:powerMonitor.getSystemIdleTime(),
         busy:(holds.get(pet)?.size || 0)>0, suspended, fullscreen, quietMode:!!config.lifeQuiet,
@@ -153,7 +194,7 @@ module.exports = function startLife({pets, data, config, save, host, warehouse})
           center.x>fg.x && center.x<fg.x+fg.width && center.y>fg.y && center.y<fg.y+fg.height),
         defaultAssets:true,availableClips,persona:notebook?.policy(petId(pet)).persona,ack:acks.get(pet)};
       const result=await pet.webContents.executeJavaScript(
-        '('+pulse.toString()+')('+core.toString()+','+JSON.stringify(env)+','+JSON.stringify(saved)+','+JSON.stringify(walk)+')');
+        '('+pulse.toString()+')('+core.toString()+','+JSON.stringify(env)+','+JSON.stringify(saved)+','+JSON.stringify(walk)+','+desktopReactions.toString()+')');
       if(result && !disposed) {
         latest.set(pet,result); saved[result.id]=result.state;
         for(const fact of result.events || [])ingest(pet,fact);

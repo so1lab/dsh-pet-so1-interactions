@@ -1,5 +1,5 @@
 // 在上游页面中执行。只接管自主空闲入口，用户点播、宿主睡眠和文件任务保持高优先级。
-module.exports = function lifePulse(createLife, env, saved, walk) {
+module.exports = function lifePulse(createLife, env, saved, walk, installReactions) {
   if (typeof sprites === 'undefined' || !sprites[0]) return null;
   const s = sprites[0];
   // 旧 tick 即使携带 busy:false，也不能释放尚未完成的任务占用。
@@ -50,7 +50,7 @@ module.exports = function lifePulse(createLife, env, saved, walk) {
     };
     life.finish=finish;
     const request=(activity,clip,phase='',source='local')=>{
-      const reason=source==='host'?'宿主或用户任务请求动作':life.planReason || '本地行为安排';
+      const reason=source==='reaction'?phase:source==='host'?'宿主或用户任务请求动作':life.planReason || '本地行为安排';
       const episodeId=source==='host'?s.fishDesktopEpisodeId:undefined;
       life.run={id:life.session+':run:'+(life.seq+1),activity,clip,phase,status:'preparing',requestedAt:Date.now(),source,reason,episodeId};
       life.fact('activity.requested',{runId:life.run.id,episodeId,clip,activity,phase,source,reason});
@@ -90,6 +90,7 @@ module.exports = function lifePulse(createLife, env, saved, walk) {
     s.playIdle = function() { return life.enabled ? boundary() : originalIdle.call(this); };
     s.switchTo = function(...args) {
       if(!life.internal) {
+        life.reactions?.release();
         if(s.sleeping && args[0]==='睡觉-循环' && life.run?.activity==='nap') {
           life.run.clip=args[0];life.run.phase='等待睡眠循环';return originalSwitch.apply(this,args);
         }
@@ -122,15 +123,18 @@ module.exports = function lifePulse(createLife, env, saved, walk) {
       }
       if(currentVideo(event.target) && !s.pending && ['preparing','paused'].includes(life.run.status)) {
         life.run.status='running';life.run.startedAt=Date.now();
+        if(life.run.source==='reaction')life.reactions?.speak();
         life.fact('activity.started',{runId:life.run.id,episodeId:life.run.episodeId,clip:life.run.clip,activity:life.run.activity,phase:life.run.phase,source:life.run.source});
       }
     };
     const ended=event=>{
       if(!currentVideo(event.target) || !event.target.ended || !['running','paused'].includes(life.run.status))return;
+      if(life.run.source==='reaction')life.reactions?.release();
       // 入睡片段结束只是进入循环，不能宣称整次打盹已完成。
       if(life.phase!=='sleep-start' && !(life.run.activity==='nap' && s.sleeping && s.sleepPhase==='start'))finish('completed','视频真实播放结束');
     };
     const failed=event=>{
+      if(life.run?.source==='reaction' && event.target.src?.endsWith(encodeURIComponent(life.run.clip)+'.webm'))life.reactions?.release();
       if(life.run && s.anim===life.run.clip && event.target.src?.endsWith(encodeURIComponent(life.run.clip)+'.webm') &&
         ['preparing','running','paused'].includes(life.run.status))finish('failed','动画加载或解码失败');
     };
@@ -145,7 +149,8 @@ module.exports = function lifePulse(createLife, env, saved, walk) {
       for(const type of ['pause','waiting','stalled'])video?.addEventListener?.(type,paused,true);
     }
     s.handleEnded = function(...args) {
-      if(life.enabled && life.owns && !blocked()) return boundary();
+      // 挥手和摸头也属于原版点击池。主动互动结束时只回一次待机。
+      if(life.enabled && (life.owns || life.run?.source==='reaction') && !blocked()) return boundary();
       return originalEnd.apply(this,args);
     };
     function stroll() {
@@ -191,11 +196,16 @@ module.exports = function lifePulse(createLife, env, saved, walk) {
       return brain.offerPlan(plan,Date.now(),plan.revision);
     };
     life.hold=(reason='用户任务接管身体',keepIdle=false) => {
-      const owned=life.owns;if(owned)stop(reason,'先完成用户任务');life.held=true;brain.interrupt(Date.now());
-      if(owned && !(keepIdle && s.anim===clips.quiet))show(clips.quiet);
+      const owned=life.owns || life.reactions?.active;
+      life.reactions?.reset();life.reactions?.release();
+      if(owned)stop(reason,'先完成用户任务');life.held=true;brain.interrupt(Date.now());
+      if(owned && !s.sleeping && !(keepIdle && s.anim===clips.quiet))show(clips.quiet);
     };
     life.start = (id,source='local') => {
       if(blocked()) return;
+      // 任务收尾会直接回到待机，下一轮规划仍要求待机时不要重新解码同一段视频。
+      if(id==='quiet' && life.owns && life.activity==='quiet' && s.anim===clips.quiet &&
+          ['preparing','running'].includes(life.run?.status))return;
       const wasNap=life.phase==='sleep-loop' || life.phase==='sleep-start';
       stop('活动阶段结束','重新安排',['quiet','rest','nap'].includes(life.run?.activity)&&life.run?.status==='running'?'completed':'interrupted');
       life.owns=true;life.activity=id;
@@ -210,9 +220,11 @@ module.exports = function lifePulse(createLife, env, saved, walk) {
       life.lastInput=Date.now();
       if(event.type==='pointerdown'){life.homePending={...s.pos};life.pointer={...s.pos};life.fact('user.pointer_down');}
       else life.fact('user.file_hover');
-      const owned=life.owns;stop(event.type==='pointerdown'?'你按下了桌宠':'文件拖入桌宠上方','等待本次操作结束再安排');brain.interrupt(Date.now());life.externalUntil=Date.now()+25000;
+      const owned=life.owns || life.reactions?.active;
+      life.reactions?.release();
+      stop(event.type==='pointerdown'?'你按下了桌宠':'文件拖入桌宠上方','等待本次操作结束再安排');brain.interrupt(Date.now());life.externalUntil=Date.now()+25000;
       // 只取消生活层的位移，用户的拖拽/抛掷由上游接手。
-      if(owned) show(clips.quiet);
+      if(owned && !s.sleeping) show(clips.quiet);
     };
     window.addEventListener('pointerdown', input, true);
     window.addEventListener('dragenter', input, true);
@@ -229,6 +241,10 @@ module.exports = function lifePulse(createLife, env, saved, walk) {
       life.pointer=null;
     };
     window.addEventListener('pointerup',pointerUp,true);
+    // 轻互动不申请任务锁，不占用宿主的点播通道。发文件、回复 QQ 时可立即让位。
+    if(installReactions)life.reactions=installReactions(s,life,(activity,phase,clip)=>{
+      stop(phase);request(activity,clip,phase,'reaction');show(clip,true);
+    });
     life.resumePrevious=()=>{
       const previous=life.previous;
       if(!previous || Date.now()-previous.at>600000 || blocked() || !life.enabled || life.env.quietMode ||
@@ -239,6 +255,7 @@ module.exports = function lifePulse(createLife, env, saved, walk) {
     };
     window.addEventListener('beforeunload', stop, {once:true});
     life.dispose = () => {
+      life.reactions?.dispose();
       stop(); window.removeEventListener('pointerdown',input,true); window.removeEventListener('dragenter',input,true);
       window.removeEventListener('pointerup',pointerUp,true);
       for(const video of [s.videoA,s.videoB]){video?.removeEventListener?.('playing',playing,true);video?.removeEventListener?.('ended',ended,true);video?.removeEventListener?.('error',failed,true);}
@@ -253,6 +270,7 @@ module.exports = function lifePulse(createLife, env, saved, walk) {
   }
   const wasHeld=life.held, wasEnabled=life.enabled;
   life.env=env; life.enabled=env.enabled;
+  life.reactions?.update();
   if(env.busy && !wasHeld) life.hold();
   life.held=env.busy;
   if(wasHeld && !env.busy) { life.brain.interrupt(now); life.externalUntil=now+3000; }
@@ -263,7 +281,7 @@ module.exports = function lifePulse(createLife, env, saved, walk) {
   if(!wasEnabled && env.enabled) { life.externalUntil=now+3000; life.brain.interrupt(now); }
   const interacting=s.dragState.active || s.menuOpen || s.chatOpen || s.todoOpen;
   const working=!!(s.pet.workStatusEnabled!==false && s.workState && !['success','error'].includes(s.workState));
-  const physical=s.frozen || s.sleeping || s.whisperOn || !!s.playback ||
+  const physical=s.frozen || s.sleeping || (s.whisperOn && !life.reactions?.speaking) || !!s.playback ||
     s.moveRef!=null || s.throwRef!=null || s.posFollow!=null;
   const external=physical || working || now<life.externalUntil;
   // 用户拖动结束且位置稳定后记录；送件/生活移动绝不修改这个偏好。
@@ -287,7 +305,7 @@ module.exports = function lifePulse(createLife, env, saved, walk) {
   if(protectedNow && life.owns) {
     if(env.busy)life.hold();else life.stop(s.chatOpen?'聊天面板打开':s.menuOpen?'菜单打开':env.suspended?'系统休眠或锁屏':'用户或宿主正在操作');
   }
-  if(life.enabled && !protectedNow && (life.lastPlan!==plan.until || !life.owns)) {
+  if(life.enabled && !life.reactions?.active && !protectedNow && (life.lastPlan!==plan.until || !life.owns)) {
     life.lastPlan=plan.until;life.planReason=plan.reason;life.start(plan.activity,plan.source);
   }
   if(life.owns && (life.run?.status==='failed' || (life.run?.status==='preparing' && Date.now()-life.run.requestedAt>12000))) {
@@ -295,7 +313,9 @@ module.exports = function lifePulse(createLife, env, saved, walk) {
     if(!protectedNow)life.start('quiet');
   }
   // 关闭生活层时不改宿主状态；保存数据不包含动画句柄、锁或积压任务。
+  const hit=s.hitRect, offset=s.winOffset;
   return {id:s.pet.id, ...plan, enabled:life.enabled, held:env.busy,
+    body:hit && offset ? {x:offset.x+hit.x,y:offset.y+hit.y,width:hit.w,height:hit.h} : null,
     phase:life.phase,clip:s.anim,home:life.brain.state.home,self:life.run || null,previous:life.previous || null,
     session:life.session,seq:life.seq,events:life.events.slice(),working,
     stationaryReady:working && !env.busy && !interacting && !physical && !env.fullscreen &&

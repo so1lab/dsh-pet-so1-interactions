@@ -85,6 +85,10 @@ async function main(){
     executeJavaScript:async code=>vm.runInContext(code,context)}};
   const ticker=player((_pet,onCancel,priority)=>{
     if(foregroundTask)return null;
+    if(s.fishLife?.reactions?.active){
+      s.fishLife.reactions.active=false;
+      s.whisperOn=false;s.anim='idle';
+    }
     if(priority && s.fishLife?.owns){
       s.fishLife.owns=false;
       s.anim='idle';
@@ -97,8 +101,13 @@ async function main(){
   foregroundTask=false;s.dragState.active=true;await ticker.tick(pet);
   assert.equal(plays,0,'dragging must not be interrupted');
   s.dragState.active=false;
+  s.anim='挥手';s.whisperOn=true;s.fishLife={reactions:{active:true,speaking:false}};
+  await ticker.tick(pet);
+  assert.equal(plays,0,'a host bubble cannot be cleared by a reaction');
+  s.fishLife.reactions.speaking=true;
   const firstPlay=ticker.tick(pet);
   await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(s.fishLife.reactions.active,false,'QQ playback can take over a greeting');
   assert.equal(s.anim,'回复QQ消息');
   s.videoB.emit('playing');
   s.videoB.emit('ended');

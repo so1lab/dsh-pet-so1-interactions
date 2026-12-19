@@ -4,9 +4,11 @@ const path=require('node:path');
 
 function readyForReply(priority=false,settling=false){
   const s=typeof sprites==='undefined'?null:sprites[0];
+  const reaction=s?.fishLife?.reactions;
   if(!s || (s.assetRoot!=='main' && !window.fishFeatures?.compatible) || s.sleeping || s.frozen || s.dragState?.active ||
-    s.menuOpen || s.chatOpen || s.todoOpen || s.whisperOn || s.playback ||
+    s.menuOpen || s.chatOpen || s.todoOpen || (s.whisperOn && !reaction?.speaking) || s.playback ||
     s.throwRef!=null || s.posFollow!=null || s.fishLife?.env?.suspended || s.fishLife?.env?.fullscreen)return false;
+  if(reaction?.active)return true;
   if(priority && (s.fishLife?.owns || s.fishDesktopVisitToken))return true;
   if(settling && s.pending && s.moveRef==null)return true;
   return !s.pending && s.moveRef==null && !!s.animations?.idle?.includes(s.anim);

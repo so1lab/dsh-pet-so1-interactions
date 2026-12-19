@@ -344,7 +344,7 @@ function fishGroundedReply(petId,question,reply) {
       '实际播过「'+start.details.clip+'」，'+(status || '有开始回执，还没有结束回执')+'。';
   }
   const names={quiet:'安静陪伴',observe:'观察四周',stretch:'伸展',play:'玩耍',stroll:'散步',rest:'休息',nap:'打盹',wake:'起床',
-    receive:'吞件',walk:'送件步行',place:'投放文件的动作',magic:'施法',celebrate:'等夸',external:'刚切换的动作',discover_file:'发现桌面新增文件',approach_file:'小跑靠近桌面文件',peek_file:'偷偷看桌面文件',disdain_file:'一脸嫌弃'};
+    receive:'吞件',walk:'送件步行',place:'投放文件的动作',magic:'施法',celebrate:'等夸',external:'刚切换的动作',discover_file:'发现桌面新增文件',approach_file:'小跑靠近桌面文件',peek_file:'偷偷看桌面文件',disdain_file:'一脸嫌弃',mouse_greeting:'向鼠标挥手',head_pat:'被摸摸头',window_peek:'探看身边的窗口'};
   const current=memory.current,lines=[];
   if(Date.now()-memory.at>15000 || !current)lines.push('我的桌面状态暂时没刷新，现在具体在做什么还不能确认。');
   else {

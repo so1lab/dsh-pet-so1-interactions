@@ -35,7 +35,8 @@
       for(const pet of status.pets) {
         const row=document.createElement('p');row.textContent=!status.enabled?'自主生活已暂停':pet.reason;
         const current=pet.awareness?.current,previous=pet.awareness?.previous;
-        const names={quiet:'安静陪伴',observe:'观察',stretch:'伸展',play:'玩耍',stroll:'散步',rest:'休息',nap:'打盹',wake:'起床',receive:'吞件',walk:'送件步行',place:'投放',magic:'施法',celebrate:'等夸',external:'宿主动作',discover_file:'发现桌面新增文件',approach_file:'小跑靠近桌面文件',peek_file:'偷偷看桌面文件',disdain_file:'一脸嫌弃'};
+        const names={mouse_greeting:'停留招手',head_pat:'摸摸头',window_peek:'窗口探头',
+          quiet:'安静陪伴',observe:'观察',stretch:'伸展',play:'玩耍',stroll:'散步',rest:'休息',nap:'打盹',wake:'起床',receive:'吞件',walk:'送件步行',place:'投放',magic:'施法',celebrate:'等夸',external:'宿主动作',discover_file:'发现桌面新增文件',approach_file:'小跑靠近桌面文件',peek_file:'偷偷看桌面文件',disdain_file:'一脸嫌弃'};
         const labelsSelf={preparing:'准备',running:'正在',paused:'暂停',completed:'刚刚结束',interrupted:'已被打断',failed:'未成功执行'};
         if(current && status.enabled)row.textContent=(labelsSelf[current.status] || '状态待确认')+' · '+(names[current.activity] || '活动');
         body.append(row);
@@ -132,7 +133,11 @@
     if(!result)throw Error('不可用');
     return result;
   };
-  const mapping={};
+  const mapping={}, lines={};
+  const values=fields=>Object.fromEntries(Object.entries(fields).map(([key,el])=>[key,el.value]));
+  const mapStatus=$('mapStatus');
+  const changed=()=>{mapStatus.textContent='有未保存的修改。';};
+  $('editReactions').onclick=()=>document.querySelector('[data-page=motions]').click();
   async function load(){
     try{
       const data=await api();
@@ -143,35 +148,90 @@
         el.checked=data.flags[key];el.disabled=false;
         el.onchange=async()=>{
           el.disabled=true;
-          try{const saved=await api({flags:{[key]:el.checked}});el.checked=saved.flags[key];$('gameStatus').textContent='已保存。进行中的任务可继续停止或撤销。';}
+          try{const saved=await api({flags:{[key]:el.checked}});el.checked=saved.flags[key];$('gameStatus').textContent='已保存';}
           catch{el.checked=!el.checked;$('gameStatus').textContent='保存失败，请重试。';}
           finally{el.disabled=false;syncPrank();}
         };
       }
       syncPrank();
+      const lineDefault=data.classic?'留空使用内置短句':'留空保持安静';
+      $('lineHint').textContent='每句最多 40 字，只在本机使用。'+lineDefault+'。'+
+        (data.classic?'':'可单独写台词，也可以搭配自己的动作。');
       for(const [key,[name]] of Object.entries(data.roles)){
-        const label=document.createElement('label'),select=document.createElement('select'),play=document.createElement('button');
-        label.textContent=name;select.setAttribute('aria-label',name);
-        select.add(new Option('自动选择',''));
+        const reaction=data.reactionKeys.includes(key);
+        const row=document.createElement('div'),label=document.createElement('label');
+        const select=document.createElement('select'),play=document.createElement('button');
+        row.className='motion-row';
+        select.id='motion-'+key;
+        label.htmlFor=select.id;
+        label.textContent=name;
+        const automatic=data.automatic[key];
+        select.add(new Option(automatic?'自动 · '+automatic:'未选动作',''));
         for(const clip of data.clips)select.add(new Option(clip,clip));
-        select.value=data.mapping?.[key] || '';mapping[key]=select;
-        play.textContent='预览';play.onclick=async()=>{
-          try{await api({preview:select.value || data.automatic[key]});$('mapStatus').textContent='正在预览 · '+name;}
-          catch{$('mapStatus').textContent='当前动作不可用或桌宠正在忙。';}
+        select.value=data.clips.includes(data.mapping?.[key])?data.mapping[key]:'';
+        mapping[key]=select;
+        function refreshChoice(){
+          select.title=select.selectedOptions[0].textContent;
+          play.disabled=!select.value && !automatic;
+        }
+        refreshChoice();
+        select.onchange=()=>{refreshChoice();changed();};
+        play.textContent='预览';
+        play.setAttribute('aria-label','预览'+name);
+        play.onclick=async()=>{
+          try{await api({preview:select.value || automatic});mapStatus.textContent='正在预览 · '+name;}
+          catch{mapStatus.textContent='当前动作不可用或桌宠正在忙。';}
         };
-        label.append(select,play);$('mapping').append(label);
+        row.append(label,select,play);
+        if(reaction){
+          const line=document.createElement('input');
+          line.type='text';
+          line.placeholder='台词可选，'+lineDefault;
+          line.setAttribute('aria-label',name+'台词');
+          line.setAttribute('aria-describedby','lineHint');
+          line.value=data.lines?.[key] || '';
+          // 单行输入框默认直接吞掉换行，粘贴时留一个空格，避免把两个词连起来。
+          line.onpaste=event=>{
+            const text=event.clipboardData?.getData('text/plain');
+            if(!text || !/[\r\n]/.test(text))return;
+            event.preventDefault();
+            line.setRangeText(text.replace(/[\r\n]+/g,' '),line.selectionStart,line.selectionEnd,'end');
+            line.dispatchEvent(new Event('input'));
+          };
+          line.oninput=event=>{
+            if(event.isComposing)return;
+            const chars=Array.from(line.value);
+            if(chars.length>40)line.value=chars.slice(0,40).join('');
+            changed();
+          };
+          lines[key]=line;
+          row.append(line);
+        }
+        $(reaction?'reactionMapping':'mapping').append(row);
       }
+      $('saveMap').disabled=$('resetMap').disabled=false;
       $('saveMap').onclick=async()=>{
-        try{await api({mapping:Object.fromEntries(Object.entries(mapping).map(([k,v])=>[k,v.value]))});$('mapStatus').textContent='搭配已保存，新任务生效。';}
-        catch{$('mapStatus').textContent='保存失败，请重新检查动作。';}
+        const controls=[...Object.values(mapping),...Object.values(lines),$('saveMap'),$('resetMap')];
+        for(const control of controls)control.disabled=true;
+        try{
+          const saved=await api({mapping:values(mapping),lines:values(lines)});
+          for(const [key,el] of Object.entries(lines))el.value=saved.lines?.[key] || '';
+          mapStatus.textContent='已保存，下次互动生效。';
+        }catch{mapStatus.textContent='保存失败，当前草稿已保留。';}
+        finally{for(const control of controls)control.disabled=false;}
       };
-      $('resetMap').onclick=()=>{for(const select of Object.values(mapping))select.value='';$('mapStatus').textContent='点击保存搭配后生效。';};
+      $('resetMap').onclick=()=>{
+        for(const select of Object.values(mapping)){select.value='';select.onchange();}
+        for(const line of Object.values(lines))line.value='';
+        mapStatus.textContent='保存后恢复默认动作和台词。';
+      };
     }catch{$('scope').textContent='角色暂未就绪，请稍后重新打开设置。';}
   }
   void load();
   const tabs=[...document.querySelectorAll('[data-page]')];
   for(const tab of tabs)tab.onclick=()=>{
     page=tab.dataset.page;
+    window.scrollTo(0,0);
     for(const item of tabs){
       item.setAttribute('aria-pressed',String(item===tab));
       $(item.dataset.page).hidden=item!==tab;
