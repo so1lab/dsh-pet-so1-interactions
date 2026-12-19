@@ -46,7 +46,10 @@ module.exports=function lifeSettings({life,senderPet,pets,host,interactions}){
         try{s.playOnce(clip);return true;}finally{delete s.fishManualPreview;}
       }.toString()+')('+JSON.stringify(patch.preview)+')');
     }
-    return interactions.update(id,patch);
+    const options=interactions.update(id,patch);
+    if(!options)return null;
+    const {bundle,legacy,version}=require('./runtime.json');
+    return {...options,edition:bundle?'DSH 组合包 '+version+(legacy?' · 保留旧版':''):''};
   });
   ipcMain.handle('inbox:life-persona',async(e,edit)=>{
     const id=panelId(e);

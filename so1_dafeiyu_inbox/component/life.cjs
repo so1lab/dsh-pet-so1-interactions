@@ -11,7 +11,7 @@ const taskGuard=require('./task-guard.cjs');
 const catalog=require('./action-catalog.json').actions;
 const {warehouseSearch,warehouseOverview}=require('./memory-search.cjs');
 
-module.exports = function startLife({pets, data, config, save, host, warehouse}) {
+module.exports = function startLife({pets, data, config, save, host, hostReady, warehouse}) {
   const file=path.join(data,'life-state.json');
   let saved={};
   let availableClips=[];
@@ -38,7 +38,9 @@ module.exports = function startLife({pets, data, config, save, host, warehouse})
     if(memory.append(fact))void publish();
   }
   async function publish() {
-    if(disposed || typeof host!=='function')return;
+    // Before the callback listener binds, the host cannot return the first reply.
+    // Leave the cursor intact. The next publish tick will include pending events.
+    if(disposed || typeof host!=='function' || (hostReady && !hostReady()))return;
     if(publishing){publishAgain=true;return;}
     publishing=true;
     try {

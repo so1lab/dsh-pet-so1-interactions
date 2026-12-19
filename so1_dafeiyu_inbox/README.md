@@ -1,6 +1,8 @@
 # SO1 Interactions for dsh-pet · 使用手册
 
-**2.0.0-beta.5 测试版** · Windows · 适配 dsh-pet 0.4.14 · Python 3.10 或更高版本
+2.1 原生测试版请先看 [DSH 组合包安装与停用](../NATIVE.md)。下文的玩法与数据说明同样适用，安装及卸载命令只适用于旧 ZIP 兼容版。
+
+**旧版兼容安装说明 · 2.0.0-beta.5** · Windows · 适配 dsh-pet 0.4.14 · Python 3.10 或更高版本
 
 在原来的桌宠上加几种玩法。游戏时让她躲到屏幕边，工作时让她接文件、送到仓库，闲下来翻翻她记得的趣事。角色和日常聊天仍由 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 管理。
 

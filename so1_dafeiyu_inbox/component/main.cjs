@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const { spawn } = require('node:child_process');
 const readline = require('node:readline');
 
-module.exports = function startInbox(pets,host) {
+module.exports = function startInbox(pets,host,hostReady) {
   const data = path.join(app.getPath('userData'), 'file-inbox');
   fs.mkdirSync(data, { recursive: true });
   const settings = path.join(data, 'settings.json');
@@ -18,7 +18,7 @@ module.exports = function startInbox(pets,host) {
   config.lifeAI ??= true;
   const clips=fs.readdirSync(path.resolve(require('./asset-base.cjs'),'.')).filter(n=>n.endsWith('.webm')).map(n=>n.slice(0,-5)).sort((a,b)=>a.localeCompare(b,'zh-CN'));
   const interactions=create(pets,config,save,clips);
-  const life = require('./life.cjs')({pets,data,config,save,host,warehouse:()=>runWorker({action:'warehouse_memory'},root())});
+  const life = require('./life.cjs')({pets,data,config,save,host,hostReady,warehouse:()=>runWorker({action:'warehouse_memory'},root())});
   const docs=app.getPath('documents');
   const oldDefault=path.join(docs,'桌宠收纳箱');
   const custom=config.root && path.resolve(config.root)!==path.resolve(oldDefault);

@@ -63,11 +63,19 @@
 
 为 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 增加丰富的桌面趣味交互能力。让桌宠能够感知鼠标、文件、窗口和消息，通过动作、表情、语言与真实桌面产生互动。保留原有角色与性格设置，支持用户自由搭配玩法和动作。
 
-**[下载 Windows 测试版 ZIP](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.0.0-beta.5/dsh-pet-so1-interactions-2.0.0-beta.5-windows.zip)**　·　**[三步安装](START_HERE.md)**　·　[复制给智能体](#交给智能体安装)　·　[完整手册](so1_dafeiyu_inbox/README.md)　·　[可选 QQ 联动](#接入-qq-私聊和群聊)
+**[下载 Windows 原生插件 ZIP](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.1.0-beta.2/dsh-pet-so1-interactions-2.1.0-beta.2-windows.zip)**　·　[版本与校验值](https://github.com/so1lab/dsh-pet-so1-interactions/releases/tag/v2.1.0-beta.2)　·　[安装排错](START_HERE.md)　·　[可选 QQ 联动](#接入-qq-私聊和群聊)
 
-`2.0.0-beta.5`　｜　Windows 桌面版 DeepSeek Harness (DSH)　｜　dsh-pet **0.4.14**　｜　Python **3.10+**
+## 一句话安装
 
-[本版修复](https://github.com/so1lab/dsh-pet-so1-interactions/releases/tag/v2.0.0-beta.5)　桌宠启动时会等角色加载完成再读取动作，解决交互设置一直显示「角色暂未就绪」的问题。
+把这一句发给能联网、能在本机运行命令的 DSH 或其他智能体。
+
+```text
+请按 https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md 给我安装或升级守一的 SO1 趣味交互原生插件，保留我的角色、设置和记忆。
+```
+
+适用版本为 Windows 桌面版 **DSH 0.2.2-rc.5**、已启用的 **dsh-pet 0.4.14** 和 **Python 3.10+**（优先使用 DSH 自带版本）。当前为 **2.1.0-beta.2** 预发布版，尚未上架插件商店。基础体验无需 QQ。
+
+安装后保存工作，从托盘完全退出再打开 DSH。右键桌宠 → **趣味交互 → 交互设置**，检查「DSH 组合包 2.1.0-beta.2」。新装默认开启桌面观察与阶段规划，近期文件名可能进入模型请求，可在交互设置关闭。详见[数据与隐私](#数据与隐私)。
 
 | 你在桌面上做什么 | 桌宠怎么回应 |
 | --- | --- |
@@ -84,26 +92,15 @@
 
 ## 开始使用
 
-1. **确认原版能用。** 通过 DSH 安装的桌宠应当已能显示。备好 [Python](https://www.python.org/downloads/windows/)，下载上方 ZIP，右键「全部解压」。
-2. **退出 DSH 和桌宠。** 进入 `so1_dafeiyu_inbox`，双击 **`setup.cmd`**。核对检查结果和桌宠路径，输入 `Y` 回车安装或升级。其他输入取消。
-3. **重新启动 DSH 本身。** 右键桌宠 → **趣味交互 → 游戏模式**。也可以先让鼠标在她身上停留约 1.2 秒，等她挥手。两种玩法都无需 QQ 或投放文件。
+**手动安装或升级**　先备份仓库、交互数据与自定义动作。保存工作并从托盘退出 DSH 和桌宠。
 
-安装会修改四处宿主入口并写入扩展和动作素材。新装默认开启桌面观察和阶段规划，近期文件名可能随经历发送给模型，可在「趣味交互 → 交互设置」关闭。升级前请备份个人数据。详见[数据与隐私](#数据与隐私)和[升级与卸载](#升级与卸载)。
-
-> 如果你是从视频来的，可以直接收藏这份 [图文安装页](START_HERE.md)。使用其他 profile、想先只读检查或菜单没有出现，请看[安装与排错](so1_dafeiyu_inbox/README.md#安装)。
+1. 下载 [Windows 原生插件 ZIP](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.1.0-beta.2/dsh-pet-so1-interactions-2.1.0-beta.2-windows.zip)，右键「全部解压」。GitHub 自动生成的 Source code 压缩包仅供开发。
+2. 双击 **`install-native.cmd`**，核对版本与目标路径，输入 **Y** 回车。安装完成后可以删除解压目录。
+3. 打开 DSH，右键桌宠 → **趣味交互 → 游戏模式**。鼠标移向屏幕边缘的亮条，等她探头，再把她拖回桌面。
 
 ## 交给智能体安装
 
-把下面这段发给能操作你电脑的智能体。这段只安装基础玩法，已有 QQ 接入的升级说明见[QQ 联动](#接入-qq-私聊和群聊)。
-
-```text
-请给我已有的 dsh-pet 安装 dsh-pet-so1-interactions 基础趣味交互。
-按 https://github.com/so1lab/dsh-pet-so1-interactions/blob/v2.0.0-beta.5/START_HERE.md 下载对应的 Windows ZIP 并核对 SHA256。
-先检查 Windows、Python 3.10+、DSH 的实际 profile 和 dsh-pet 0.4.14。完整解压，在 so1_dafeiyu_inbox 运行 install.py --check，必要时指定实际插件路径。版本、路径或接入点不匹配就停止并告诉我原因。
-保留角色、聊天、设置、仓库与记忆，不配置 QQ，不投放或回收真实文件。
-请先提醒我保存工作。若退出 DSH 会中断本次对话，先告诉我在哪里双击 setup.cmd 完成剩余步骤。否则等 DSH 和桌宠完全退出后，用同一路径执行 install.py --install 并重启 DSH。
-核对右键「趣味交互 → 游戏模式」能否进入和退出。请分开报告安装结果与实际验证过的操作。
-```
+直接复制[一句话安装](#一句话安装)。[智能体操作步骤](START_HERE.md)提供固定来源、校验方式、预检和安装命令。若 DSH 正在执行这次安装，等它报告完成后自行重启，避免中断会话。需要额外授权时以本机提示为准。
 
 ## 搭配自己的桌宠
 
@@ -143,9 +140,9 @@
 
 ### 安装结构
 
-为方便老用户升级，安装目录沿用 `so1_dafeiyu_inbox`，继续使用原来的设置、仓库和交互记忆。新旧安装器写入同一套接入点，请选用一份。
+两种安装方式沿用原有设置、仓库和交互记忆。原生组合包使用当前 profile 的 `so1_dafeiyu/native/`，切换时只启动一个宿主。兼容版会修改原版入口。请按所选版本的指南安装。
 
-标准安装将每份扩展保存在当前 profile 的 `so1_dafeiyu/releases/`。安装器会适配 dsh-pet 的启动、预加载、拖放和模型路由，并在写入失败时尝试恢复本次已经修改的文件。相同版本和环境可复用已安装的内容。通过 [Python 安装器](so1_dafeiyu_inbox/install.py) 分发，暂未上架 DSH 插件商店。
+原生版只在独立副本适配桌宠入口。原版与原有兼容版保留在原路径。参阅[组合包工作方式](NATIVE.md)。
 
 ### 规整桌面图标
 
@@ -163,22 +160,15 @@
 1. 在 DSH 左侧打开 **插件 → 添加插件**，输入 `@tencent-connect/dsh-qqbot@0.5.5`，安装并启动。已有插件时先核对版本。
 2. 打开 DSH 左下角的 **设置 → QQ 机器人**，用手机 QQ 扫码连接。已有 QQ 机器人凭据时也可在 DSH 页面手动填入。绑定由手机 QQ 或 DSH 页面完成。
 3. 若要让**自己的 QQ 私聊**使用桌宠上下文，在 QQ 机器人设置中选 **私聊白名单**，只保留你用于绑定的一个账号。名单使用机器人收到的 **OpenID**，页面需要补填时，可通过 QQ 插件的 `/bot-me` 获取。只用群聊时可跳过这步。
-4. 退出 DSH，在仓库的 `so1_dafeiyu_inbox` 目录运行下列命令。使用自定义配置目录时，把两个路径改成当前 DSH 实际加载的插件目录。
+4. 安装完原生插件后，退出 DSH。打开 PowerShell，确认当前用户的插件目录并单独安装 QQ 桥接。使用自定义 DSH_HOME 时替换第一行。请勿重复运行旧版宿主安装器。
 
 ```powershell
 $modules = Join-Path $env:USERPROFILE '.dsh\profiles\desktop\node_modules'
-$petPath = Join-Path $modules 'dsh-pet'
 $qqPath = Join-Path $modules '@tencent-connect\dsh-qqbot'
-Test-Path "$petPath\runtime\electron-helper\sprite\input.js"
-(Get-Content "$qqPath\package.json" -Raw | ConvertFrom-Json).version
-python -X utf8 .\install.py --check "$petPath"
-```
-
-确认目录检查为 `True`、QQ 插件版本是 `0.5.5` 且桌宠预检通过，再运行以下命令。默认接入普通会话。
-
-```powershell
-python -X utf8 .\install.py --install "$petPath"
-python -X utf8 .\install_qq_reply.py "$qqPath"
+Set-Location (Join-Path $modules 'dsh-pet-so1-interactions\so1_dafeiyu_inbox')
+$py = Join-Path $env:LOCALAPPDATA 'Programs\DeepSeek Harness\resources\runtime\primary-runtime\dependencies\python\python.exe'
+if (!(Test-Path $py)) { $py = 'python.exe' }
+& $py -X utf8 .\install_qq_reply.py "$qqPath"
 ```
 
 仅当你需要绑定自己的私聊、已确认单人白名单并接受访问本地上下文时，才在最后一行末尾加 `--pair-owner`。
@@ -198,7 +188,7 @@ python -X utf8 .\install_qq_reply.py "$qqPath"
 
 可以把下面这段和本仓库链接一起发给能操作 Windows 的智能体。
 
-> 请按本 README 的「接入 QQ 私聊和群聊」为当前 Windows 用户配置 dsh-pet-so1-interactions。先确认 DSH 使用的 profile、dsh-pet 和腾讯 QQ 插件的实际安装位置及版本。使用同一 profile，按文档顺序运行两个安装器；我要求自己的 QQ 账号共用桌面记忆时，才加 `--pair-owner`，并确认私聊为单人白名单。扫码或输入 AppSecret 的步骤交给我在 DSH 页面完成。安装后重启 DSH，核对插件显示已连接、桌宠运行正常，并报告真实私聊或群聊是否已测试。保持现有设置、记录和本地知识库，安装输出中省略凭据。
+> 请按本 README 的「接入 QQ 私聊和群聊」为当前 Windows 用户配置 dsh-pet-so1-interactions。先确认 DSH 使用的 profile、dsh-pet 和腾讯 QQ 插件的实际安装位置及版本。使用同一 profile，确认 SO1 原生版已安装，再单独运行 QQ 桥接安装器；我要求自己的 QQ 账号共用桌面记忆时，才加 `--pair-owner`，并确认私聊为单人白名单。扫码或输入 AppSecret 的步骤交给我在 DSH 页面完成。安装后重启 DSH，核对插件显示已连接、桌宠运行正常，并报告真实私聊或群聊是否已测试。保持现有设置、记录和本地知识库，安装输出中省略凭据。
 
 如果能聊天但看不到动作，先确认桌宠正在显示，且两个插件都来自同一 profile。`install_qq_reply.py` 会校验 QQ 插件版本和接入点。升级或重新安装上游插件后，要重新运行对应安装器并重启 DSH。
 
@@ -261,15 +251,9 @@ flowchart LR
 
 ## 升级与卸载
 
-- **升级扩展或重装宿主后**，先备份仓库、`file-inbox` 和自定义素材，再用新版 `setup.cmd` 预检。确认版本匹配并完全退出 DSH 后再安装。已接 QQ 的用户需另行[核对 QQ 桥接](#接入-qq-私聊和群聊)。
-- **卸载基础扩展**，退出 DSH，进入 `so1_dafeiyu_inbox` 文件夹打开 PowerShell。先核对下面的路径，若使用其他 profile 请相应修改。卸载后再启动 DSH。
-
-```powershell
-$petPath = Join-Path $env:USERPROFILE '.dsh\profiles\desktop\node_modules\dsh-pet'
-python -X utf8 .\install.py --uninstall "$petPath"
-```
-
-卸载解除宿主接入，保留个人仓库、记忆、设置、版本缓存及额外动作。QQ 桥接单独管理。更多细节见[卸载与排错](so1_dafeiyu_inbox/README.md#升级与卸载)。
+- **升级**　备份仓库、`file-inbox` 和自定义动作，重复执行[一句话安装](#一句话安装)或双击新版安装包。保留原版 dsh-pet。已接 QQ 的用户请核对[QQ 桥接](#接入-qq-私聊和群聊)。
+- **停用**　在 DSH 插件页停用整个 SO1 组合包，重启后恢复此前的桌宠。看到「保留旧版」表示停用后会回到原有兼容版。
+- **卸载原生版**　退出 DSH 后执行 `dsh plugin --profile desktop remove dsh-pet-so1-interactions`。个人资料、仓库与独立 QQ 桥接保留。需要移除旧版时参阅[兼容版卸载说明](so1_dafeiyu_inbox/README.md#升级与卸载)。
 
 **已知限制**　依赖上游内部接入点，仅支持列出的宿主版本。混合 DPI 多屏、独占全屏及持续移动目标窗口尚未完整验收。
 

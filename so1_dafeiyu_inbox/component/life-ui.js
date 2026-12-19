@@ -140,8 +140,15 @@
   $('editReactions').onclick=()=>document.querySelector('[data-page=motions]').click();
   async function load(){
     try{
-      const data=await api();
-      $('scope').textContent=(data.classic?'大肥鱼经典版':'通用桌宠版')+' · '+data.clips.length+' 个可选动作';
+      // 刚启动就打开面板时，等待同一个角色完成初始化，避免要求用户关闭再打开。
+      let data=await window.fishSettings.options();
+      for(let retry=0;!data && retry<50;retry++){
+        $('scope').textContent='正在读取桌宠动作…';
+        await new Promise(resolve=>setTimeout(resolve,250));
+        data=await window.fishSettings.options();
+      }
+      if(!data)throw Error('角色未就绪');
+      $('scope').textContent=[data.classic?'大肥鱼经典版':'通用桌宠版',data.clips.length+' 个可选动作',data.edition].filter(Boolean).join(' · ');
       const syncPrank=()=>{panel.ownerDocument.querySelector('[data-feature=chatPrank]').disabled=!document.querySelector('[data-feature=prank]').checked;};
       for(const el of flags){
         const key=el.dataset.feature;

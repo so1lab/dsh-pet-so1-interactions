@@ -12,3 +12,7 @@ dafeiyu-kb.zip
 dsh-pet-main.zip
 bicopter-kb.zip
 so1-kb.zip
+node_modules/
+native/dist/
+*.tgz
+__pycache__/

@@ -14,7 +14,7 @@ SOURCE = Path(__file__).resolve().parent / "component"
 HOOK = "  linuxPointer?.start();\n  petWindows.create();"
 OLD = HOOK + "\n  // dsh-pet-inbox v1\n  require('./dsh-pet-inbox/main.cjs')();"
 NEW = HOOK + "\n  // dsh-pet-inbox v2\n  require('./dsh-pet-inbox-v2/main.cjs')(petWindows.state.windows);"
-WIRED = NEW.replace("petWindows.state.windows);", "petWindows.state.windows,bridge.hostRequest);")
+PREVIOUS_WIRED = NEW.replace("petWindows.state.windows);", "petWindows.state.windows,bridge.hostRequest);")
 INPUT = "    if (!S.dragHasFiles(e)) return;"
 LEGACY_PAUSE = INPUT + "\n    if (!e.shiftKey) { this.stopMove(); this.stopThrow(); } // dsh-pet-inbox v2"
 PAUSE = LEGACY_PAUSE.replace("if (!e.shiftKey)", "if (window.fishFeatures?.drop && !e.shiftKey)")
@@ -31,9 +31,8 @@ def atomic_write(path, data):
         Path(f.name).unlink(missing_ok=True)
 
 
-def prepare_release(root):
-    """只在内存中计算版本和加载器；--check 不创建目录或写临时文件。"""
-    parent = root.parent.parent if root.parent.name == "node_modules" else root.parent
+def component_files():
+    """两种安装方式共用同一份组件清单，不读取用户版本目录。"""
     files = {p.name: p.read_bytes() for p in SOURCE.iterdir() if p.is_file() and p.name != "runtime.json"}
     required = ("main.cjs", "knowledge.cjs", "interactions.cjs", "actions.json", "game-mode.cjs",
                 "game-core.cjs", "game-dock.html", "game-preload.js", "warehouse.py", "worker.py",
@@ -42,6 +41,13 @@ def prepare_release(root):
     for name in required:
         if not files.get(name):
             raise ValueError("缺少 component/" + name + "，请重新下载并完整解压。")
+    return files
+
+
+def prepare_release(root):
+    """只在内存中计算版本和加载器；--check 不创建目录或写临时文件。"""
+    parent = root.parent.parent if root.parent.name == "node_modules" else root.parent
+    files = component_files()
     files["runtime.json"] = json.dumps({"version": VERSION, "python": sys.executable,
                                        "assets": str(root / "assets/webm")}).encode()
     digest = hashlib.sha256()
@@ -73,11 +79,14 @@ def prepare_clips(root):
     return {root / "assets/webm" / name: body for name, body in clips.items()}
 
 
+WIRED = PREVIOUS_WIRED.replace("bridge.hostRequest);", "bridge.hostRequest,()=>!BRIDGE || !!bridge.callbackUrl());")
+
+
 def prepare_helper(main, preload, controls, uninstall):
     """校验三个入口后再计算目标文本。旧版入口按原标记原地升级。"""
     if main.count(HOOK) != 1 or controls.count(INPUT) != 1:
         raise ValueError("桌宠启动或拖放入口不匹配。请确认 dsh-pet 版本及其他补丁。")
-    main = main.replace(WIRED, NEW)
+    main = main.replace(WIRED, NEW).replace(PREVIOUS_WIRED, NEW)
     controls = controls.replace(LEGACY_PAUSE, PAUSE)
     installed = NEW in main
     if installed:
