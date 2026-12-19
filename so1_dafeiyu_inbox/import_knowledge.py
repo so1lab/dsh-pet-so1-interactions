@@ -30,7 +30,7 @@ UPSTREAM_DOCS = ('README.md', 'FEATURES.md', 'INSTALL.md', 'CONFIG.md', 'API.md'
                  'CORDIS.md', 'CORDIS-API.md', 'MAKE-YOUR-OWN-PET.md')
 GITHUB_LIBRARIES = {
     'github-dsh-pet': ('dsh-pet · GitHub 文档', 'PC2005-cloud/dsh-pet', 'main', UPSTREAM_DOCS),
-    'github-so1-dafeiyu': ('so1_dafeiyu · GitHub 文档', 'so1lab/so1_dafeiyu', 'master',
+    'github-so1-dafeiyu': ('SO1 Interactions · GitHub 文档', 'so1lab/dsh-pet-so1-interactions', 'main',
                            ('README.md', 'so1_dafeiyu_inbox/README.md')),
 }
 

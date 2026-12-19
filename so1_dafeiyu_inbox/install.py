@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-VERSION = "2.0.0-beta.3"
+VERSION = "2.0.0-beta.4"
 TESTED_HOST = "0.4.14"
 SOURCE = Path(__file__).resolve().parent / "component"
 # 保留旧版运行目录及注入标记，让已有安装继续原位升级和卸载。
@@ -91,7 +91,7 @@ def prepare_helper(main, preload, controls, uninstall):
             return main.replace(NEW, HOOK), head + tail, controls.replace(PAUSE, INPUT), True
     else:
         if uninstall:
-            raise ValueError("未检测到可卸载的 so1_dafeiyu 扩展。")
+            raise ValueError("未检测到可卸载的 SO1 Interactions 扩展。")
         if START in preload or END in preload or PAUSE in controls or "dsh-pet-inbox-v2" in main:
             raise ValueError("检测到不完整的扩展标记。请修复 dsh-pet 后再次检查。")
         head, tail = preload, ""
@@ -308,7 +308,7 @@ def locate(location, uninstall):
 def install(opts):
     if sys.version_info < (3, 10):
         raise ValueError("请安装 Python 3.10 或更高版本，再运行安装器。")
-    print(f"so1_dafeiyu {VERSION}  |  Python {sys.version.split()[0]}")
+    print(f"SO1 Interactions (dsh-pet-so1-interactions) {VERSION}  |  Python {sys.version.split()[0]}")
     base = locate(opts.location, opts.uninstall)
     root = base.parents[1]
     dest = base / "dsh-pet-inbox-v2"

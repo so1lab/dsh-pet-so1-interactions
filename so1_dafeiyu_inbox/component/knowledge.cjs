@@ -86,8 +86,8 @@ module.exports=function knowledgeIndex(data){
     if(scope==='project'){
       const focus=setup?'安装 使用':/关系|区别|分工|上游/iu.test(question)?'组件 分工 dsh-pet':
         /功能|能力|能做什么/iu.test(question)?'组件 能力 文件 归档 记忆': '组件 能力';
-      query=query.replace(/so1[-_\s]dafeiyu(?:[-_\s]inbox)?|你了解|你知道|介绍一下|项目介绍|项目|插件/giu,' ')
-        +' so1_dafeiyu '+focus;
+      query=query.replace(/(?:so1[-_\s]?dafeiyu(?:[-_\s]inbox)?|(?:dsh[-_\s]pet[-_\s])?so1[-_\s]interactions)|你了解|你知道|介绍一下|项目介绍|项目|插件/giu,' ')
+        +' so1_dafeiyu interactions '+focus;
     }
     if(scope==='upstream')query=query.replace(/pc2005-cloud\/|github|上游|官方/giu,' ')+(upstreamDoc?' '+upstreamDoc.replace('.md',''):'');
     const definition=project && /(?:双旋翼|bicopter)(?:是什么|什么意思)|什么是(?:双旋翼|bicopter)/iu.test(question);

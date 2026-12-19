@@ -1,6 +1,6 @@
-# so1_dafeiyu · 趣味交互使用手册
+# SO1 Interactions for dsh-pet · 使用手册
 
-**2.0.0-beta.3 测试版** · Windows · 适配 dsh-pet 0.4.14 · Python 3.10 或更高版本
+**2.0.0-beta.4 测试版** · Windows · 适配 dsh-pet 0.4.14 · Python 3.10 或更高版本
 
 在原来的桌宠上加几种玩法。游戏时让她躲到屏幕边，工作时让她接文件、送到仓库，闲下来翻翻她记得的趣事。角色和日常聊天仍由 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 管理。
 
@@ -9,6 +9,8 @@
 > **第一次试用，建议先玩游戏模式。** 拖文件给桌宠会实际移动文件。「坏心眼整理桌面」点下就执行，可能把文件送入 Windows 回收站。使用前先看[操作范围和撤销条件](#坏心眼整理桌面)。新安装默认启用的阶段规划可能把近期经历中的文件名发给模型，详见[数据与隐私](#数据与隐私)。
 
 ## 安装
+
+`dsh-pet-so1-interactions` 延续了 [so1_dafeiyu](https://github.com/so1lab/so1_dafeiyu) 的安装方式，已有用户只需要升级一份，保留原有资料和角色配置。
 
 1. 在 Windows 上用 DSH 安装并运行 dsh-pet，确认桌宠能正常出现。准备 Python 3.10+。如果已有旧版，先[备份仓库和设置](#升级与卸载)。
 2. 解压完整项目，进入 `so1_dafeiyu_inbox`。确认 `setup.cmd`、`install.py`、`component`、`assets` 在同一目录。请勿在压缩包内直接运行。
