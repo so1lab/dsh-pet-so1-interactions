@@ -15,7 +15,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 SO1 = 'dsh-pet-so1-interactions'
-DSH = Path(os.environ['LOCALAPPDATA']) / 'Programs/DeepSeek Harness'
+DSH = Path(os.environ.get('SO1_TEST_DSH') or Path(os.environ['LOCALAPPDATA']) / 'Programs/DeepSeek Harness')
 CLI = DSH / 'resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js'
 ELECTRON = Path.home() / '.dsh/electron/electron.exe'
 
@@ -84,6 +84,7 @@ def check(pet, bundle, lab):
                 def fetch(suffix):
                     with browser.open(base+suffix,timeout=4) as response:
                         return response.headers.get_content_type(),response.read()
+                browser_page=None
                 for _ in range(90):
                     time.sleep(.25)
                     if proc.poll() is not None:raise RuntimeError('DSH quit during startup')
@@ -91,11 +92,14 @@ def check(pet, bundle, lab):
                     start=next((l.removeprefix('dsh web: '+base) for l in lines if l.startswith('dsh web: '+base+'/?')),None)
                     if not start:continue
                     try:
+                        # Establish the DSH web session before requesting protected plugin routes.
+                        if not browser_page:
+                            browser_page=fetch(start)[1].decode()
                         mime,config=fetch('/dsh-pet-7340/config')
                         if mime=='application/json' and json.loads(config):break
                     except OSError:pass
                 else:raise RuntimeError('No dsh-pet endpoint')
-                page=fetch(start)[1].decode()
+                page=browser_page
                 client=SO1 if enabled else 'dsh-pet'
                 assert client+'/client.js' in page
                 assert (('dsh-pet' if enabled else SO1)+'/client.js') not in page

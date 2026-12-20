@@ -39,8 +39,8 @@ def install(check=False, yes=False):
         if not located:raise ValueError('找不到 DSH 命令行。请在 DSH 的应用菜单中管理 dsh 命令。')
         cli=Path(located)
     runtime=subprocess.check_output([str(cli),'--version'],text=True,timeout=25).strip()
-    if runtime!='0.2.2-rc.5':
-        raise ValueError('检测到 DSH '+runtime+'。该测试包仅验证过 0.2.2-rc.5。')
+    if runtime not in ('0.2.2-rc.5', '0.3.0-rc.4'):
+        raise ValueError('检测到 DSH '+runtime+'。该测试包支持 0.2.2-rc.5 和 0.3.0-rc.4。')
     print('SO1 桌面趣味交互扩展',meta['version'],'· DSH',runtime,'· dsh-pet',info['version'])
     print('目标',profile)
     if check:return
