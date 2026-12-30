@@ -75,6 +75,22 @@
 
 > 隔空互动按需开启，推荐 Python 3.12。摄像头画面在本机处理，不保存。两个仓库的 ZIP 内容相同，只需安装一次。
 
+## 在 DSH 里搜索安装
+
+先在 Windows x64 上安装并启用 **dsh-pet 0.4.14**，确认原桌宠能运行。以下步骤适用于带有「自定义插件索引」的 DSH 桌面版，已在 0.4.0-rc.1 验证索引格式和安装目标。找不到这个选项时，可用下方一句话安装或 Windows ZIP。
+
+1. 打开 **插件 → 实验性插件 → 自定义插件索引**，开启后进入 **发现 → 添加索引源**。
+2. 粘贴下面的地址。每个 DSH 配置只需添加一次。
+
+   ```text
+   https://raw.githubusercontent.com/so1lab/dsh-pet-so1-interactions/main/index.json
+   ```
+
+3. 选择 **守一 · SO1 桌宠插件**，搜索 **大肥鱼**、**SO1** 或 **dsh-pet-so1-interactions**。打开详情，核对来源和版本后点 **安装**。当前索引指向固定提交的 Windows 预构建包，需要 Git 和 GitHub 网络连接。
+4. 保存工作，从托盘退出并重启 DSH，右键桌宠查看 **趣味交互**。如果卡片显示「已安装」，请进入已安装的组合包查看版本，无需重复安装。
+
+这是守一维护的社区索引，使用 [DSH 的自定义插件索引功能](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/plugin-market.zh.md)。首次安装默认开启桌面观察和阶段规划，近期文件名可能进入模型请求，可在交互设置关闭。
+
 ## 一句话安装
 
 把这一句发给能联网、能在本机运行命令的 DSH 或其他智能体。
