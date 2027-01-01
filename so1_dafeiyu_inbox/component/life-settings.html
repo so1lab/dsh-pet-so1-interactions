@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'">
+  <title>大肥鱼 · 交互设置</title>
+  <link rel="stylesheet" href="shell-ui.css">
+  <link rel="stylesheet" href="life-ui.css">
+  <script defer src="life-ui.js"></script>
+</head>
+<body class="life-panel">
+  <header class="fish-brand"><img class="fish-logo" src="dafeiyu-default.png" alt=""><h1>交互设置</h1></header>
+  <nav aria-label="设置类别">
+    <button type="button" data-page="games" aria-pressed="true">玩法管理</button>
+    <button type="button" data-page="behavior" aria-pressed="false">自主互动</button>
+    <button type="button" data-page="motions" aria-pressed="false">动作搭配</button>
+    <button type="button" data-page="memory" aria-pressed="false">记忆增强</button>
+    <button type="button" data-page="api" aria-pressed="false">本地接口</button>
+  </nav>
+  <main>
+    <section id="games">
+      <div class="settings-context">
+        <p id="scope">正在读取当前角色…</p>
+        <span id="gameStatus" role="status"></span>
+      </div>
+      <fieldset class="life-options reaction-options"><legend>鼠标与窗口</legend>
+        <label><input type="checkbox" data-feature="mouseGreeting" disabled>停留招手<small>鼠标在她身上停留约 1.2 秒。</small></label>
+        <label><input type="checkbox" data-feature="headPat" disabled>摸摸头<small>不用按键，在头顶左右轻轻揉。</small></label>
+        <label><input type="checkbox" data-feature="windowPeek" disabled>窗口探头<small>把普通窗口的边缘移到她身旁，停一下。</small></label>
+        <label><input type="checkbox" data-feature="reactionSpeech" disabled>互动气泡<small>这三个动作可以带一句本地台词。</small></label>
+        <button type="button" id="editReactions">搭配动作和台词</button>
+      </fieldset>
+      <fieldset class="life-options"><legend>文件仓库</legend>
+        <label><input type="checkbox" data-feature="drop" disabled>拖放文件收纳</label>
+        <label><input type="checkbox" data-feature="doubleClick" disabled>双击打开仓库</label>
+      </fieldset>
+      <fieldset class="life-options"><legend>桌面与消息</legend>
+        <label><input type="checkbox" data-feature="tidy" disabled>规整桌面图标</label>
+        <label><input type="checkbox" data-feature="qq" disabled>QQ 回复动画</label>
+        <label><input type="checkbox" data-feature="prank" disabled>坏心眼整理</label>
+        <label><input type="checkbox" data-feature="chatPrank" disabled>聊天触发恶作剧</label>
+        <small>坏心眼整理会将散落文件移入回收站。另开聊天触发后，特定调侃也会启动整理。</small>
+      </fieldset>
+      <p class="note">对话、人设和记忆沿用原桌宠设置。</p>
+    </section>
+    <section id="motions" hidden>
+      <fieldset class="reaction-editor">
+        <legend>鼠标与窗口</legend>
+        <small id="lineHint">每句最多 40 字，只在本机使用。</small>
+        <div id="reactionMapping"></div>
+      </fieldset>
+      <p class="note">其他玩法沿用原有节奏，建议先预览再保存。</p>
+      <div id="mapping"></div>
+      <div class="life-actions">
+        <button id="saveMap" class="primary" disabled>保存搭配</button>
+        <button id="resetMap" disabled>恢复默认搭配</button>
+        <span id="mapStatus" role="status"></span>
+      </div>
+    </section>
+    <section id="behavior" hidden>
+      <small>自主互动和桌面观察由所有角色共享，只控制插件行为。</small>
+      <fieldset class="life-options">
+        <legend>自主生活</legend>
+        <label><input type="checkbox" data-enabled> 开启自主生活</label>
+        <label><input type="checkbox" data-quiet> 安静陪伴</label>
+        <label><input type="checkbox" data-ai> DeepSeek 规划</label>
+        <small>安静陪伴会暂停鼠标与窗口互动、靠近文件和 QQ 动画。</small>
+      </fieldset>
+      <fieldset class="life-options">
+        <legend>桌面观察</legend>
+        <label><input type="checkbox" data-desktop> 偷看新文件</label>
+        <label><input type="checkbox" data-dialogue-ai> DeepSeek 桌面台词</label>
+        <div data-desktop-status></div>
+      </fieldset>
+      <div data-state role="status"></div>
+      <div data-planner></div>
+      <div class="life-actions"><button type="button" data-replan>重新规划</button> <button type="button" data-resume hidden>继续刚才的小活动</button></div>
+      <small>开启规划后会向模型发送当前活动、可选动作与空闲时长等即时状态。</small>
+    </section>
+  <section id="memory" hidden>
+    <fieldset class="life-options">
+      <legend>本机记忆</legend>
+      <label><input type="checkbox" data-mem="enabled" disabled>启用 SO1 记忆系统</label>
+      <button id="openGraph" disabled>打开记忆星图</button>
+      <small id="memState" role="status"></small>
+    </fieldset>
+    <fieldset class="life-options">
+      <legend>记录与关联</legend>
+      <label><input type="checkbox" data-mem="events" disabled>记录互动经历</label>
+      <label><input type="checkbox" data-mem="preferences" disabled>记住用户偏好</label>
+      <label><input type="checkbox" data-mem="chat" disabled>对话关联长期记忆</label>
+      <label><input type="checkbox" data-mem="warehouse" disabled>关联文件仓库</label>
+      <label><input type="checkbox" data-mem="knowledge" disabled>关联本地知识库</label>
+      <label><input type="checkbox" data-mem="graph" disabled>记忆星图可视化</label>
+      <small>设置对本机所有角色生效，偏好和经历按角色区分。开启对话关联后，匹配的记忆、文件名或知识片段可能发送给当前模型。不会改写人设。</small>
+    </fieldset>
+    <fieldset class="life-options">
+      <legend>数据保护</legend>
+      <select id="snapshot" aria-label="选择本机备份"></select>
+      <button id="restoreMemory" disabled>恢复选中备份</button>
+      <button id="backupMemory" disabled>备份记忆</button>
+      <button id="exportMemory" disabled>导出到文件夹</button>
+      <small>恢复前自动备份当前数据。导出包含本地记忆和已导入的知识库，不含原版聊天、仓库原件或人设。请妥善保管。</small>
+    </fieldset>
+  </section>
+  <section id="api" hidden>
+    <fieldset class="life-options">
+      <legend>本机控制 · 主角色</legend>
+      <label><input id="apiOn" type="checkbox" disabled>启用本地 API</label>
+      <code>http://127.0.0.1:18990</code>
+      <small id="apiStatus" role="status"></small>
+      <button id="apiCopy" disabled>复制访问令牌</button>
+      <button id="apiReset" disabled>重置令牌</button>
+      <small>授权程序可点播 WebM 动作、移动桌宠和显示气泡。仅将令牌交给可信程序。重置会使旧令牌失效并停止接口任务。</small>
+      <small>关闭设置窗口后继续运行。关闭接口会取消接口任务并停止监听。使用说明见安装包 docs/LOCAL_API.md。</small>
+    </fieldset>
+  </section>
+  </main>
+  <script defer src="api-ui.js"></script>
+  <script defer src="memory-settings.js"></script>
+</body>
+</html>
